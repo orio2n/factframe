@@ -4,25 +4,28 @@ import { parseArgs } from 'node:util';
 import { describeBlocks } from '../src/blocks/index.js';
 import { FORMATS } from '../src/formats.js';
 import { run } from '../src/pipeline.js';
-import { formatBlocks, formatFormats, formatIssues } from '../src/report.js';
+import { formatBlocks, formatFormats, formatIssues, formatTypography } from '../src/report.js';
+import { FONT_FAMILIES, TYPOGRAPHY } from '../src/typography.js';
 
-const HELP = `factframe — infographies sourcées, vérifiées, exportées en PNG et PDF
+const HELP = `factframe — sourced infographics, checked, exported to PNG and PDF
 
 Usage
-  factframe render <spec.json> [options]   Vérifie puis exporte (PNG + PDF + HTML + note de sources)
-  factframe lint <spec.json> [options]     Vérifie seulement (chiffres, sources, débordements, contrastes)
-  factframe blocks [--json]                Catalogue des blocs et de leurs propriétés
-  factframe formats [--json]               Formats d'export disponibles
-  factframe mcp                            Lance le serveur MCP (stdio) pour Claude et autres clients
+  factframe render <spec.json> [options]   Check, then export (PNG + PDF + HTML + source notes)
+  factframe lint <spec.json> [options]     Check only (figures, sources, overflow, contrast)
+  factframe blocks [--json]                Block catalogue and properties
+  factframe formats [--json]               Export formats
+  factframe typography [--json]            Typography presets and bundled fonts
+  factframe mcp                            Start the MCP server (stdio) for Claude and other clients
 
 Options
-  --out <dossier>     Dossier de sortie (par défaut : out/ à côté de la spec)
-  --format <nom>      Remplace le format de la spec (voir « factframe formats »)
-  --name <nom>        Nom des fichiers exportés (par défaut : titre de la spec)
-  --png / --pdf / --html   N'exporter que ces sorties (par défaut : toutes)
-  --force             Exporter malgré des erreurs du linter (déconseillé)
-  --static            lint sans navigateur : chiffres et sources seulement
-  --json              Sortie JSON (pour les agents)
+  --out <dir>          Output folder (default: out/ next to the spec)
+  --format <name>      Override the spec's format (see "factframe formats")
+  --typography <name>  Override the spec's typography (see "factframe typography")
+  --name <name>        Base name of the exported files (default: from the title)
+  --png / --pdf / --html   Export only these outputs (default: all)
+  --force              Export despite linter errors (not recommended)
+  --static             lint without a browser: figures and sources only
+  --json               JSON output (for agents)
 `;
 
 async function main() {
@@ -31,6 +34,7 @@ async function main() {
     options: {
       out: { type: 'string' },
       format: { type: 'string' },
+      typography: { type: 'string' },
       name: { type: 'string' },
       png: { type: 'boolean' },
       pdf: { type: 'boolean' },
@@ -45,9 +49,9 @@ async function main() {
   const print = (data) => process.stdout.write(`${typeof data === 'string' ? data : JSON.stringify(data, null, 2)}\n`);
 
   if (!command || values.help) return print(HELP);
-
   if (command === 'blocks') return print(values.json ? describeBlocks() : formatBlocks());
   if (command === 'formats') return print(values.json ? FORMATS : formatFormats());
+  if (command === 'typography') return print(values.json ? { presets: TYPOGRAPHY, fonts: FONT_FAMILIES } : formatTypography());
 
   if (command === 'mcp') {
     const { startStdioServer } = await import('../src/mcp.js');
@@ -56,11 +60,11 @@ async function main() {
 
   if (command !== 'render' && command !== 'lint') {
     process.exitCode = 2;
-    return print(`Commande inconnue « ${command} ».\n\n${HELP}`);
+    return print(`Unknown command "${command}".\n\n${HELP}`);
   }
   if (!specPath) {
     process.exitCode = 2;
-    return print(`Indique le fichier de spec : factframe ${command} <spec.json>`);
+    return print(`Give the spec file: factframe ${command} <spec.json>`);
   }
 
   const only = values.png || values.pdf || values.html;
@@ -68,6 +72,7 @@ async function main() {
     mode: command,
     out: values.out,
     format: values.format,
+    typography: values.typography,
     name: values.name,
     force: values.force,
     staticOnly: command === 'lint' && values.static,
@@ -81,16 +86,21 @@ async function main() {
     return print({ ok: result.ok, format: result.compiled.format.name, issues: result.issues, files: result.files });
   }
   const rel = (f) => path.relative(process.cwd(), f) || f;
-  const lines = [`factframe ${command} — ${rel(result.compiled.file)} (${result.compiled.format.name})`, '', formatIssues(result.issues, { color: process.stdout.isTTY })];
+  const { format, typography } = result.compiled;
+  const lines = [
+    `factframe ${command} — ${rel(result.compiled.file)} (${format.name}, ${typography.preset} typography)`,
+    '',
+    formatIssues(result.issues, { color: process.stdout.isTTY }),
+  ];
   if (result.files.length) {
-    lines.push('', 'Fichiers exportés :', ...result.files.map((f) => `  ${rel(f)}`));
+    lines.push('', 'Exported files:', ...result.files.map((f) => `  ${rel(f)}`));
   } else if (command === 'render' && !result.ok) {
-    lines.push('', 'Export annulé : corrige les erreurs ci-dessus (ou --force pour exporter quand même).');
+    lines.push('', 'Export cancelled: fix the errors above (or use --force to export anyway).');
   }
   return print(lines.join('\n'));
 }
 
 main().catch((err) => {
   process.exitCode = 2;
-  process.stderr.write(`factframe : ${err.message}\n`);
+  process.stderr.write(`factframe: ${err.message}\n`);
 });

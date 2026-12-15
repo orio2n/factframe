@@ -117,11 +117,11 @@ export class SourceRegistry {
       if (src?.data != null && !src.file) {
         // Data embedded in the spec: a table (array of rows) or CSV text. Lets a spec travel without its files.
         if (typeof src.data === 'string') {
-          this.tables.set(id, { kind: 'csv', name: `${id} (données intégrées)`, rows: parseCsv(src.data).rows });
+          this.tables.set(id, { kind: 'csv', name: `${id} (embedded data)`, rows: parseCsv(src.data).rows });
         } else if (Array.isArray(src.data) && src.data.every(Array.isArray)) {
-          this.tables.set(id, { kind: 'csv', name: `${id} (données intégrées)`, rows: src.data.map((r) => r.map((c) => (c == null ? '' : String(c)))) });
+          this.tables.set(id, { kind: 'csv', name: `${id} (embedded data)`, rows: src.data.map((r) => r.map((c) => (c == null ? '' : String(c)))) });
         } else {
-          this.loadErrors.set(id, `"data" de la source « ${id} » doit être un tableau de lignes ([["libellé", "valeur"], …]) ou un texte CSV.`);
+          this.loadErrors.set(id, `"data" of source "${id}" must be a list of rows ([["label", "value"], …]) or CSV text.`);
         }
         continue;
       }
@@ -137,10 +137,10 @@ export class SourceRegistry {
           const { rows } = parseCsv(await readFile(file, 'utf8'));
           this.tables.set(id, { kind: 'csv', file, rows });
         } else {
-          this.loadErrors.set(id, `Type de fichier non pris en charge : ${path.basename(file)} (attendu .csv ou .xlsx)`);
+          this.loadErrors.set(id, `Unsupported file type: ${path.basename(file)} (expected .csv or .xlsx)`);
         }
       } catch (err) {
-        this.loadErrors.set(id, `Impossible de lire ${src.file} : ${err.message}`);
+        this.loadErrors.set(id, `Cannot read ${src.file}: ${err.message}`);
       }
     }
     return this;
@@ -150,22 +150,22 @@ export class SourceRegistry {
   cell(sourceId, ref) {
     if (this.loadErrors.has(sourceId)) return { error: this.loadErrors.get(sourceId) };
     const table = this.tables.get(sourceId);
-    if (!table) return { error: `La source « ${sourceId} » n'est pas un fichier de données.` };
+    if (!table) return { error: `Source "${sourceId}" is not a data table (no "file" or "data").` };
     const parsed = parseCellRef(ref);
-    if (!parsed) return { error: `Référence de cellule invalide « ${ref} » (attendu par ex. B3 ou Feuil1!B3).` };
+    if (!parsed) return { error: `Invalid cell reference "${ref}" (expected e.g. B3 or Sheet1!B3).` };
     const fileName = table.name ?? path.basename(table.file);
 
     if (table.kind === 'csv') {
       const raw = table.rows[parsed.row - 1]?.[parsed.col - 1];
-      if (raw == null) return { error: `La cellule ${parsed.address} est vide ou hors du tableau dans ${fileName}.` };
+      if (raw == null) return { error: `Cell ${parsed.address} is empty or outside the table in ${fileName}.` };
       return { raw: raw.trim(), value: parseNumber(raw), address: `${fileName} › ${parsed.address}` };
     }
 
     const sheetName = parsed.sheet ?? table.defaultSheet;
     const ws = sheetName ? table.wb.getWorksheet(sheetName) : table.wb.worksheets[0];
-    if (!ws) return { error: `Onglet « ${sheetName} » introuvable dans ${fileName}.` };
+    if (!ws) return { error: `Sheet "${sheetName}" not found in ${fileName}.` };
     const raw = xlsxCellValue(ws.getCell(parsed.address).value);
-    if (raw == null || raw === '') return { error: `La cellule ${ws.name}!${parsed.address} est vide dans ${fileName}.` };
+    if (raw == null || raw === '') return { error: `Cell ${ws.name}!${parsed.address} is empty in ${fileName}.` };
     return { raw: String(raw), value: parseNumber(raw), address: `${fileName} › ${ws.name}!${parsed.address}` };
   }
 }

@@ -1,98 +1,142 @@
-# Référence factframe
+# factframe reference
 
-Format de la spec, choix des blocs, règles de design et corrections du linter.
+Spec format, block choice, typography, design rules and linter fixes.
 
-## Format de la spec
+## Spec format
 
 ```json
 {
-  "title": "Baromètre du travail hybride 2026",
+  "title": "Hybrid Work Survey 2026",
   "format": "linkedin-portrait",
-  "locale": "fr-FR",
+  "locale": "en-US",
   "brand": "default",
-  "footer": { "left": "Prénom Nom · Cabinet" },
+  "typography": "editorial",
+  "footer": { "left": "First Last · Firm" },
   "sources": {
-    "enquete": { "title": "Baromètre 2026, tableau 2", "short": "Baromètre 2026", "file": "data/enquete.xlsx" },
-    "etude":   { "title": "Titre exact de la publication", "publisher": "Éditeur", "date": "2025-11", "url": "https://…", "accessed": "2026-12-15" }
+    "survey": { "title": "Hybrid Work Survey 2026, table 2", "short": "Survey 2026", "file": "data/survey.xlsx" },
+    "study":  { "title": "Exact title of the publication", "publisher": "Publisher", "date": "2025-11", "url": "https://…", "accessed": "2026-12-15" }
   },
   "facts": {
-    "hybride":   { "source": "enquete", "cell": "Résultats!B2", "unit": "%", "scale": 100, "label": "des salariés travaillent en hybride" },
-    "reference": { "source": "etude", "value": 41.5, "unit": "%", "decimals": 1, "locator": "p. 3, tableau 1" },
-    "ecart":     { "formula": "hybride - reference", "unit": "points" }
+    "hybrid":    { "source": "survey", "cell": "Results!B2", "unit": "%", "scale": 100, "label": "of employees work hybrid" },
+    "benchmark": { "source": "study", "value": 41.5, "unit": "%", "decimals": 1, "locator": "p. 3, table 1" },
+    "gap":       { "formula": "hybrid - benchmark", "unit": "points" }
   },
   "slides": [
     { "tone": "accent", "valign": "between", "blocks": [ { "type": "title", "size": "xl", "title": "…" } ] },
-    { "blocks": [ { "type": "title", "size": "m", "kicker": "Le constat", "title": "…" }, { "type": "big-number", "fact": "hybride" } ] }
+    { "blocks": [ { "type": "title", "size": "m", "kicker": "The finding", "title": "…" }, { "type": "big-number", "fact": "hybrid" } ] }
   ]
 }
 ```
 
-**Sources.** Chaque source a un `title` lisible et un moyen de la vérifier : `file` (CSV ou XLSX, chemin relatif à la spec), `url`, ou `document` (source papier). `short` est le nom court affiché en pied de slide.
+**Sources.** Each source has a readable `title` and a way to check it: `file` (CSV or XLSX, path relative to the spec), `url`, or `document` (an offline source). `short` is the short name shown in the slide footer.
 
-Une source peut aussi porter son tableau dans `data` : une liste de lignes (`[["mode", "part"], ["Hybride", 54]]`, première ligne = en-tête) ou un texte CSV. Les chiffres s'y lisent par `cell` comme dans un fichier. Ajoute alors `url` ou `document` pour dire d'où viennent ces données, et n'y recopie que des valeurs lues dans cette source.
+A source can also carry its table in `data`: a list of rows (`[["mode", "share"], ["Hybrid", 54]]`, first row = header) or CSV text. Figures are read from it with `cell`, as from a file. Then add `url` or `document` to say where the data comes from, and only copy values read in that source.
 
-**Chiffres (`facts`).**
-- Source fichier : `cell` en notation Excel (`B3`, `Feuil1!B3`, `'Mon onglet'!B3`). La valeur est **lue dans la cellule** : n'écris pas `value`. Si Excel stocke un pourcentage en 0,54, ajoute `"scale": 100`.
-- Source URL ou document : `value` (nombre) et `locator` (page, tableau, graphique ou paragraphe).
-- Chiffre calculé : `formula` avec des identifiants de chiffres, des nombres, `+ - * /` et des parenthèses. Exemple d'évolution : `"(ca_2026 - ca_2025) / ca_2025 * 100"` avec `"unit": "%"` et `"sign": true`.
-- Affichage : `unit` (`%`, `€`, `M€`, `points`, `jours`…), `decimals`, `prefix`, `sign` (affiche +/−), `label` (libellé par défaut).
+**Figures (`facts`).**
+- File source: `cell` in Excel notation (`B3`, `Sheet1!B3`, `'My sheet'!B3`). The value is **read from the cell**: do not write `value`. If Excel stores a percentage as 0.54, add `"scale": 100`.
+- URL or document source: `value` (a number) and `locator` (page, table, chart or paragraph).
+- Computed figure: `formula` with fact ids, numbers, `+ - * /` and parentheses. Example of a change: `"(sales_2026 - sales_2025) / sales_2025 * 100"` with `"unit": "%"` and `"sign": true`.
+- Display: `unit` (`%`, `€`, `$`, `M€`, `points`, `days`…), `decimals`, `prefix` (e.g. `$`), `sign` (shows +/−), `label` (default label).
+- `locale` sets number formatting: `en-US` (default) writes `1,200` and `54%`; `fr-FR` writes `1 200` and `54 %`.
 
-**Dans les textes**, un chiffre s'écrit `{{id}}` et `**mot**` met en valeur. Ne tape jamais une statistique à la main : le linter le signale (`hard-number`). Les années et les petits nombres (« 3 leviers ») sont acceptés.
+**In texts**, a figure is written `{{id}}` and `**word**` emphasizes. Never type a statistic by hand: the linter flags it (`hard-number`). Years and small counts ("3 levers") are fine.
 
-**Séries.** `bar-chart` et `donut` peuvent lire une plage entière : `"series": { "source": "enquete", "labels": "A2:A6", "values": "B2:B6", "unit": "%" }`.
+**Series.** `bar-chart` and `donut` can read a whole range: `"series": { "source": "survey", "labels": "A2:A6", "values": "B2:B6", "unit": "%" }`.
 
-**Slides.** `tone` : `default`, `accent` (couverture) ou `dark` (clôture). `valign` : `auto` par défaut (titre en haut, reste centré), `top`, `center`, `bottom`, `between`. Le pied de page (sources de la slide, auteur, numéro) est automatique.
+**Slides.** `tone`: `default`, `accent` (cover) or `dark` (closing). `valign`: `auto` by default (title at the top, the rest centered), `top`, `center`, `bottom`, `between`. The footer (the slide's sources, author, page number) is automatic.
 
-## Choisir le bon bloc
+## Choosing the right block
 
-Lance `factframe blocks` pour les propriétés exactes.
+Run `factframe blocks` for the exact properties.
 
-| Ce que tu montres | Bloc |
+| What you show | Block |
 |---|---|
-| Un seul chiffre fort | `big-number` (un par slide) |
-| Une part d'une population (« 54 sur 100 ») | `pictogram` |
-| Les parts d'un tout (2 à 6, total 100 %) | `donut` |
-| Des quantités à comparer entre catégories | `bar-chart` (`sort: "desc"`, sauf catégories ordonnées) |
-| Une évolution sur quelques périodes | `bar-chart` avec les périodes dans l'ordre (`sort: "none"`) |
-| Deux groupes, ou avant/après | `comparison` |
-| 2 à 6 chiffres clés de même rang | `stat-grid` |
-| Un processus | `steps` |
-| Une chronologie | `timeline` |
-| Un témoignage | `quote` (avec `source`) |
-| La phrase à retenir | `callout` |
-| Le détail des sources | `sources` (dernière slide) |
+| One strong figure | `big-number` (one per slide) |
+| A share of a population ("54 out of 100") | `pictogram` |
+| The parts of a whole (2 to 6, adding up to 100%) | `donut` |
+| Quantities compared across categories | `bar-chart` (`sort: "desc"`, except for ordered categories) |
+| A change over a few periods | `bar-chart` with periods in order (`sort: "none"`) |
+| Two groups, or before/after | `comparison` |
+| 2 to 6 key figures of equal weight | `stat-grid` |
+| A process | `steps` |
+| A chronology | `timeline` |
+| A testimony | `quote` (with `source`) |
+| The sentence to remember | `callout` |
+| The detailed list of sources | `sources` (last slide) |
 
-## Règles de design
+## Typography
 
-- **Une idée par slide.** Un titre, puis un ou deux blocs. Au-delà de 4 blocs ou d'environ 90 mots, découpe.
-- **Le titre dit le message, pas le sujet** : « Le télétravail recule chez les cadres », pas « Télétravail des cadres ». Le `kicker` nomme la rubrique.
-- **Carrousel LinkedIn** : 6 à 10 slides. Slide 1 en `tone: "accent"`, titre `xl`, une promesse claire. Une découverte par slide ensuite. Dernière slide en `tone: "dark"` avec méthode et bloc `sources`.
-- **Mettre en avant une seule chose** : `highlight` sur une barre, `highlight` sur un côté du comparatif.
-- **Titres de graphiques complets** : ce qui est mesuré, sur qui, en quelle unité.
-- **Libellés courts** : moins de 30 caractères pour une barre ou une part.
-- Les barres partent toujours de zéro et un graphique n'a qu'une unité : factframe l'impose.
+`"typography"` picks a preset: a pair of fonts plus weights, spacing and case tuned to work together. Run `factframe typography` for the full list.
 
-## Corriger les retours du linter
+| Preset | Fonts (heading / body) | Use it for |
+|---|---|---|
+| `modern` (default) | Inter / Inter | Any topic; neutral and very legible |
+| `corporate` | Manrope / Inter | Consulting, finance, B2B |
+| `editorial` | Fraunces / Source Sans 3 | Magazines, newsletters, studies |
+| `newsroom` | Playfair Display / Archivo | Data journalism, press |
+| `tech` | Space Grotesk / Inter, JetBrains Mono kicker | SaaS, AI, developers |
+| `startup` | Bricolage Grotesque / DM Sans | LinkedIn, marketing, social media |
+| `playful` | Fredoka / Nunito | Education, general public |
+| `luxury` | DM Serif Display / Manrope | Premium brands, real estate |
+| `impact` | Oswald (capitals) / Archivo | Sports, events, shock figures |
+| `institutional` | Source Serif 4 / Source Sans 3 | Public sector, health, annual reports |
+| `minimal` | Instrument Serif / Inter | Design, culture, sustainability |
 
-| Code | Correction |
+To adjust a preset, give an object instead of a name. Roles: `heading`, `body`, `numbers` (big figures), `kicker`, `quote`. Tuning: `headingWeight`, `headingTracking`, `headingLeading`, `headingTransform`, `headingScale`, `subheadingWeight`, `numberWeight`, `numberTracking`, `numberScale`, `numberVariation`, `kickerWeight`, `kickerTracking`, `kickerTransform`, `quoteWeight`.
+
+```json
+"typography": { "preset": "editorial", "numbers": "Inter", "numberWeight": 800 }
+```
+
+Rules:
+- One preset per document. Do not mix several serif or display fonts.
+- Display serifs (`luxury`, `minimal`, `newsroom`) need short titles: under about 8 words.
+- `impact` sets titles in capitals: keep them to a few words.
+- The `--typography` CLI option and the MCP `typography` parameter override the spec, to compare looks without editing it.
+
+## Design rules
+
+- **One idea per slide.** A title, then one or two blocks. Past 4 blocks or about 90 words, split.
+- **The title states the message, not the topic**: "Remote work is declining among managers", not "Managers and remote work". The `kicker` names the section.
+- **LinkedIn carousel**: 6 to 10 slides. Slide 1 in `tone: "accent"`, `xl` title, a clear promise. Then one finding per slide. Last slide in `tone: "dark"` with method and a `sources` block.
+- **Emphasize one thing only**: `highlight` on one bar, `highlight` on one side of a comparison.
+- **Complete chart titles**: what is measured, among whom, in which unit.
+- **Short labels**: under 30 characters for a bar or a part.
+- Bars always start from zero and a chart has a single unit: factframe enforces it.
+
+## Fixing linter findings
+
+| Code | Fix |
 |---|---|
-| `fact-no-source`, `unknown-source` | Relie le chiffre à une source existante. Sans source, retire-le. |
-| `value-mismatch` | La cellule ou le calcul fait foi : retire `value`. |
-| `fact-no-locator` | Ajoute où trouver le chiffre dans la publication. |
-| `hard-number` | Déclare le chiffre dans `facts` et écris `{{id}}`. |
-| `parts-sum` | Une part manque : ajoute-la, ou une part « Autres » sourcée. |
-| `rounded-sum` | Passe à `"decimals": 1` ou signale l'arrondi dans `note`. |
-| `mixed-units` | Sépare les mesures en deux blocs. |
-| `overflow`, `overflow-x` | Raccourcis le texte, retire un bloc ou ajoute une slide. |
-| `contrast` | Corrige les couleurs du kit de marque. |
-| `font-too-small`, `too-many-words`, `too-many-items` | Simplifie la slide. |
+| `fact-no-source`, `unknown-source` | Tie the figure to an existing source. Without a source, drop it. |
+| `value-mismatch` | The cell or the formula wins: remove `value`. |
+| `fact-no-locator` | Say where to find the figure in the publication. |
+| `hard-number` | Declare the figure in `facts` and write `{{id}}`. |
+| `parts-sum` | A part is missing: add it, or a sourced "Other" part. |
+| `rounded-sum` | Use `"decimals": 1` or mention the rounding in `note`. |
+| `mixed-units` | Split the measures into two blocks. |
+| `overflow`, `overflow-x` | Shorten the text, remove a block or add a slide. |
+| `contrast` | Fix the brand kit colors. |
+| `font-too-small`, `too-many-words`, `too-many-items` | Simplify the slide. |
+| `unknown-typography`, `unknown-font` | Use a preset or a font from `factframe typography`, or declare the font in the brand kit. |
 
-N'utilise `--force` que si l'utilisateur le demande explicitement.
+Only use `--force` if the user explicitly asks for it.
 
 ## Formats
 
-`linkedin-portrait` 1080×1350 (carrousel, PDF à publier comme document) · `square` 1080×1080 · `story` 1080×1920 · `slide-16x9` 1920×1080 · `a4-portrait` (PNG ≈ 290 dpi, PDF vectoriel). L'option `--format` permet de décliner la même spec.
+`linkedin-portrait` 1080×1350 (carousel; post the PDF as a document) · `square` 1080×1080 · `story` 1080×1920 · `slide-16x9` 1920×1080 · `a4-portrait` (PNG ≈ 290 dpi, vector PDF). The `--format` option adapts the same spec.
 
-## Kit de marque
+## Brand kit
 
-`"brand": "marque.json"` pointe vers un fichier qui remplace tout ou partie de `brands/default.json` : `colors` (`background`, `surface`, `text`, `muted`, `line`, `accent`, `onAccent`, `track`, `dim`, `series`), `dark`, `fonts`, `fontFiles`, `logo` (chemin relatif au fichier de marque). Relance `lint` après tout changement de couleurs : il vérifie les contrastes.
+`"brand": "brand.json"` points to a file that replaces all or part of `brands/default.json`: `colors` (`background`, `surface`, `text`, `muted`, `line`, `accent`, `onAccent`, `track`, `dim`, `series`), `dark`, `typography` (a preset name or object, as above), `fontFiles`, `logo` (path relative to the brand file). Run `lint` again after any color change: it checks contrast.
+
+To use the brand's own font files, declare them in `fontFiles` and name the family in `typography`:
+
+```json
+{
+  "typography": { "preset": "corporate", "heading": "Acme Sans" },
+  "fontFiles": { "Acme Sans": [ { "file": "fonts/AcmeSans-Bold.woff2", "weight": 700 } ] }
+}
+```
+
+Only embed fonts whose license allows it.

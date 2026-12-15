@@ -1,0 +1,147 @@
+{
+  "title": "Hybrid Work Survey 2026",
+  "description": "Example LinkedIn carousel. All data is fictional.",
+  "format": "linkedin-portrait",
+  "locale": "en-US",
+  "brand": "default",
+  "typography": "modern",
+  "footer": { "left": "Acme Consulting (fictional)" },
+
+  "sources": {
+    "summary": {
+      "title": "Acme Hybrid Work Survey 2026 — summary (fictional survey)",
+      "short": "Acme survey 2026 (fictional data)",
+      "publisher": "Acme Consulting (fictional)",
+      "date": "2026",
+      "file": "data/summary.csv"
+    },
+    "modes": {
+      "title": "Acme Hybrid Work Survey 2026 — work modes (fictional survey)",
+      "short": "Acme survey 2026 (fictional data)",
+      "publisher": "Acme Consulting (fictional)",
+      "date": "2026",
+      "file": "data/modes.csv"
+    },
+    "remote_days": {
+      "title": "Acme Hybrid Work Survey 2026 — remote days wanted (fictional survey)",
+      "short": "Acme survey 2026 (fictional data)",
+      "publisher": "Acme Consulting (fictional)",
+      "date": "2026",
+      "file": "data/remote-days.csv"
+    },
+    "perception": {
+      "title": "Acme Hybrid Work Survey 2026 — employee and manager views (fictional survey)",
+      "short": "Acme survey 2026 (fictional data)",
+      "publisher": "Acme Consulting (fictional)",
+      "date": "2026",
+      "file": "data/perception.csv"
+    }
+  },
+
+  "facts": {
+    "respondents": { "source": "summary", "cell": "B2" },
+    "office_days_managers": { "source": "summary", "cell": "B3", "unit": "days", "decimals": 1 },
+    "office_days_employees": { "source": "summary", "cell": "B4", "unit": "days", "decimals": 1 },
+    "hybrid": { "source": "modes", "cell": "B2", "unit": "%", "label": "of respondents work in a hybrid mode" },
+    "on_site": { "source": "modes", "cell": "B3", "unit": "%" },
+    "remote": { "source": "modes", "cell": "B4", "unit": "%" },
+    "productivity_employees": { "source": "perception", "cell": "B2", "unit": "%" },
+    "productivity_managers": { "source": "perception", "cell": "C2", "unit": "%" },
+    "productivity_gap": { "formula": "productivity_employees - productivity_managers", "unit": "points" },
+    "isolation_employees": { "source": "perception", "cell": "B4", "unit": "%" },
+    "cohesion_managers": { "source": "perception", "cell": "C5", "unit": "%" }
+  },
+
+  "slides": [
+    {
+      "tone": "accent",
+      "valign": "between",
+      "blocks": [
+        {
+          "type": "title",
+          "size": "xl",
+          "kicker": "2026 survey · fictional data",
+          "title": "**Hybrid** work has become the norm",
+          "subtitle": "What the {{respondents}} employees and managers surveyed for this example told us."
+        },
+        { "type": "text", "size": "s", "text": "Made with factframe: every figure in this carousel is read from its source cell, then checked before export." }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "The finding", "title": "More than half of respondents now work hybrid" },
+        { "type": "pictogram", "fact": "hybrid" },
+        { "type": "text", "muted": true, "text": "The others are split between fully on site ({{on_site}}) and fully remote ({{remote}})." }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Work modes", "title": "Fewer than a third of respondents still work fully on site" },
+        {
+          "type": "donut",
+          "title": "Respondents by work mode",
+          "series": { "source": "modes", "labels": "A2:A4", "values": "B2:B4", "unit": "%" },
+          "center": { "fact": "hybrid", "label": "hybrid" }
+        }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Expectations", "title": "Two remote days a week: the most requested rhythm" },
+        {
+          "type": "bar-chart",
+          "title": "Remote days wanted per week, % of respondents",
+          "series": { "source": "remote_days", "labels": "A2:A6", "values": "B2:B6", "unit": "%" },
+          "highlight": "2 days"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Two views", "title": "Employees and managers do not see the same productivity" },
+        {
+          "type": "comparison",
+          "left": { "title": "Employees", "fact": "productivity_employees", "text": "say their productivity has increased" },
+          "right": { "title": "Managers", "fact": "productivity_managers", "text": "say the same about their team" },
+          "highlight": "left"
+        },
+        { "type": "callout", "label": "Key takeaway", "text": "The two views are {{productivity_gap}} apart: measuring remote performance is still work in progress." }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Watch points", "title": "Hybrid work has its blind spots" },
+        {
+          "type": "stat-grid",
+          "items": [
+            { "fact": "isolation_employees", "label": "of employees say they feel isolated" },
+            { "fact": "cohesion_managers", "label": "of managers say team cohesion has worsened" },
+            { "fact": "office_days_managers", "label": "in the office per week: what managers want" },
+            { "fact": "office_days_employees", "label": "in the office per week: what employees want" }
+          ]
+        }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Take action", "title": "Three levers for hybrid work that works" },
+        {
+          "type": "steps",
+          "items": [
+            { "title": "Set shared team days", "text": "Synchronized presence rather than empty offices." },
+            { "title": "Measure cohesion, not just attendance", "text": "One team indicator, tracked every quarter." },
+            { "title": "Train managers for remote work", "text": "Lead, delegate and give feedback without meeting in person." }
+          ]
+        }
+      ]
+    },
+    {
+      "tone": "dark",
+      "blocks": [
+        { "type": "title", "size": "m", "title": "Method and sources" },
+        { "type": "text", "size": "s", "text": "Fictional survey, created to illustrate factframe: these figures describe no real population. Every value shown is read from the example's CSV files, and the exported source notes give the cell of each one." },
+        { "type": "sources" }
+      ]
+    }
+  ]
+}

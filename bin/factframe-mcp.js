@@ -3,6 +3,6 @@
 import { startStdioServer } from '../src/mcp.js';
 
 startStdioServer().catch((err) => {
-  process.stderr.write(`factframe-mcp : ${err.message}\n`);
+  process.stderr.write(`factframe-mcp: ${err.message}\n`);
   process.exit(1);
 });

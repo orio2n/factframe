@@ -1,12 +1,21 @@
 {
   "name": "factframe",
   "version": "0.1.0",
-  "description": "Infographies et carrousels sourcés : chaque chiffre est relié à sa source, vérifié par un linter, puis exporté en PNG et PDF.",
-  "keywords": ["infographie", "infographic", "carrousel", "linkedin", "dataviz", "sources"],
+  "description": "Sourced infographics and carousels: every figure is tied to its source, checked by a linter, then exported to PNG and PDF.",
+  "keywords": [
+    "infographic",
+    "carousel",
+    "linkedin",
+    "dataviz",
+    "sources",
+    "typography"
+  ],
   "mcpServers": {
     "factframe": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/factframe-mcp.js"]
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/factframe-mcp.js"
+      ]
     }
   }
 }

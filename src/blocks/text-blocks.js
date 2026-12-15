@@ -2,12 +2,12 @@ import { escapeHtml } from '../text.js';
 
 export const title = {
   type: 'title',
-  description: 'Titre de slide, avec surtitre et sous-titre optionnels. Entoure un mot de **…** pour le passer en couleur d\'accent.',
+  description: 'Slide title, with optional kicker and subtitle. Wrap a word in **…** to color it with the accent.',
   props: {
-    kicker: { type: 'text', desc: 'surtitre court, affiché en capitales' },
-    title: { type: 'text', required: true, desc: 'le titre, une phrase qui dit le message' },
-    subtitle: { type: 'text', desc: 'une ou deux lignes de contexte' },
-    size: { type: 'enum', values: ['xl', 'l', 'm'], desc: 'xl pour une couverture, l par défaut, m pour un titre de section' },
+    kicker: { type: 'text', desc: 'short line above the title, shown in capitals' },
+    title: { type: 'text', required: true, desc: 'the title: a sentence that states the message' },
+    subtitle: { type: 'text', desc: 'one or two lines of context' },
+    size: { type: 'enum', values: ['xl', 'l', 'm'], desc: 'xl for a cover, l by default, m for a section title' },
   },
   render(p, ctx) {
     return (p.kicker ? `<div class="ff-kicker">${ctx.text(p.kicker)}</div>` : '')
@@ -18,15 +18,15 @@ export const title = {
 
 export const text = {
   type: 'text',
-  description: 'Paragraphe ou liste à puces. Les chiffres s\'écrivent {{id}}.',
+  description: 'Paragraph or bullet list. Figures are written {{id}}.',
   props: {
-    text: { type: 'text', desc: 'le paragraphe' },
-    items: { type: 'array', desc: 'liste de puces (chaînes)' },
+    text: { type: 'text', desc: 'the paragraph' },
+    items: { type: 'array', desc: 'bullet points (strings)' },
     size: { type: 'enum', values: ['s', 'm', 'l'] },
-    muted: { type: 'boolean', desc: 'texte en gris secondaire' },
+    muted: { type: 'boolean', desc: 'secondary grey text' },
   },
   render(p, ctx) {
-    if (!p.text && !p.items) ctx.error('missing-prop', 'Le bloc text attend "text" ou "items".');
+    if (!p.text && !p.items) ctx.error('missing-prop', 'The text block needs "text" or "items".');
     const cls = `ff-text ff-text--${p.size ?? 'm'}${p.muted ? ' is-muted' : ''}`;
     return (p.text ? `<p class="${cls}">${ctx.text(p.text)}</p>` : '')
       + (Array.isArray(p.items)
@@ -37,9 +37,9 @@ export const text = {
 
 export const callout = {
   type: 'callout',
-  description: 'Encadré « à retenir » : une phrase forte, sur fond d\'accent ou de surface.',
+  description: 'Key takeaway box: one strong sentence, on an accent or surface background.',
   props: {
-    label: { type: 'text', desc: 'petit intitulé, par ex. « À retenir »' },
+    label: { type: 'text', desc: 'small heading, e.g. "Key takeaway"' },
     text: { type: 'text', required: true },
     tone: { type: 'enum', values: ['accent', 'surface'] },
   },
@@ -52,17 +52,17 @@ export const callout = {
 
 export const quote = {
   type: 'quote',
-  description: 'Citation. Si elle vient d\'un document, "source" la relie à une entrée de "sources".',
+  description: 'Quotation. When it comes from a document, "source" links it to an entry of "sources".',
   props: {
     text: { type: 'text', required: true },
     author: { type: 'text' },
     role: { type: 'text' },
-    source: { type: 'source', desc: 'identifiant de la source de la citation' },
+    source: { type: 'source', desc: 'id of the source of the quote' },
   },
   render(p, ctx) {
     if (p.source) {
       if (ctx.hasSource(p.source)) ctx.useSource(p.source);
-      else ctx.error('unknown-source', `La citation cite la source « ${p.source} », qui n'existe pas dans "sources".`);
+      else ctx.error('unknown-source', `The quote cites source "${p.source}", which is not in "sources".`);
     }
     const who = p.author
       ? `<div class="ff-quote-author">${ctx.text(p.author, { numbers: false })}${p.role ? `<span class="ff-quote-role">, ${ctx.text(p.role, { numbers: false })}</span>` : ''}</div>`
@@ -73,14 +73,14 @@ export const quote = {
 
 export const steps = {
   type: 'steps',
-  description: 'Processus en étapes numérotées (2 à 6 étapes).',
+  description: 'Numbered process (2 to 6 steps).',
   props: {
-    items: { type: 'array', required: true, desc: 'liste de { title, text? }' },
+    items: { type: 'array', required: true, desc: 'list of { title, text? }' },
   },
   render(p, ctx) {
     const items = Array.isArray(p.items) ? p.items : [];
-    if (items.length > 6) ctx.warn('too-many-items', `${items.length} étapes : au-delà de 6, le lecteur décroche.`, 'Regroupe des étapes ou découpe en deux slides.');
-    return `<ol class="ff-steps">${items.map((it, i) => `<li class="ff-step">`
+    if (items.length > 6) ctx.warn('too-many-items', `${items.length} steps: past 6, readers drop off.`, 'Merge steps or split them over two slides.');
+    return `<ol class="ff-steps">${items.map((it, i) => '<li class="ff-step">'
       + `<span class="ff-step-num">${i + 1}</span><div>`
       + `<div class="ff-step-title">${ctx.text(it.title)}</div>`
       + (it.text ? `<div class="ff-step-text">${ctx.text(it.text)}</div>` : '')
@@ -90,13 +90,13 @@ export const steps = {
 
 export const timeline = {
   type: 'timeline',
-  description: 'Frise chronologique verticale (dates, titres, textes courts).',
+  description: 'Vertical timeline (dates, titles, short texts).',
   props: {
-    items: { type: 'array', required: true, desc: 'liste de { date, title, text? }' },
+    items: { type: 'array', required: true, desc: 'list of { date, title, text? }' },
   },
   render(p, ctx) {
     const items = Array.isArray(p.items) ? p.items : [];
-    if (items.length > 7) ctx.warn('too-many-items', `${items.length} jalons : au-delà de 7, la frise devient illisible.`, 'Garde les jalons qui portent le message.');
+    if (items.length > 7) ctx.warn('too-many-items', `${items.length} milestones: past 7, the timeline becomes unreadable.`, 'Keep the milestones that carry the message.');
     const longest = Math.max(3, ...items.map((it) => String(it.date ?? '').length));
     return `<ol class="ff-timeline" style="--date-w:${(longest * 0.62 + 0.4).toFixed(2)}em">${items.map((it) => '<li class="ff-tl-item">'
       + `<div class="ff-tl-date">${ctx.text(it.date, { numbers: false })}</div><div class="ff-tl-axis"></div><div>`
@@ -108,16 +108,16 @@ export const timeline = {
 
 export const sources = {
   type: 'sources',
-  description: 'Liste complète des sources de l\'infographie (à placer sur la dernière slide d\'un carrousel).',
+  description: 'Full list of the infographic\'s sources (put it on the last slide of a carousel).',
   props: {
     title: { type: 'text' },
   },
   render(p, ctx) {
     const list = ctx.allSources();
-    if (!list.length) ctx.warn('no-sources', 'Le bloc sources est vide : la spec ne déclare aucune source.');
+    if (!list.length) ctx.warn('no-sources', 'The sources block is empty: the spec declares no sources.');
     const items = list.map(([, src], i) => {
       const meta = [src.publisher, src.date].filter(Boolean).map(escapeHtml).join(', ');
-      const where = src.url ?? src.document ?? (src.file ? `fichier ${src.file}` : '');
+      const where = src.url ?? src.document ?? (src.file ? src.file : '');
       return `<li><span class="ff-src-num">${i + 1}.</span><span>`
         + `<span class="ff-src-title">${escapeHtml(src.title ?? '')}</span>${meta ? ` — ${meta}` : ''}`
         + (where ? `<br><span class="ff-src-where">${escapeHtml(where)}</span>` : '')

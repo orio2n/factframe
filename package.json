@@ -1,7 +1,7 @@
 {
   "name": "factframe",
   "version": "0.1.0",
-  "description": "Infographies sourcées pour agents IA : chaque chiffre est relié à sa source, vérifié par un linter, puis exporté en PNG et PDF.",
+  "description": "Sourced infographics for AI agents: every figure is tied to its source, checked by a linter, then exported to PNG and PDF.",
   "type": "module",
   "bin": {
     "factframe": "bin/factframe.js",
@@ -19,24 +19,42 @@
   ],
   "scripts": {
     "test": "node --test",
-    "example": "node bin/factframe.js render examples/barometre-hybride/infographic.json",
-    "mcp": "node bin/factframe-mcp.js"
+    "example": "node bin/factframe.js render examples/hybrid-work-survey/infographic.json",
+    "mcp": "node bin/factframe-mcp.js",
+    "specimens": "node scripts/typography-specimens.js"
   },
   "engines": {
     "node": ">=20"
   },
   "keywords": [
     "infographic",
-    "infographie",
     "claude",
     "agent",
     "skill",
+    "mcp",
     "playwright",
     "linkedin",
-    "carousel"
+    "carousel",
+    "dataviz",
+    "typography"
   ],
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/fredoka": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/oswald": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "exceljs": "^4.4.0",
     "playwright": "^1.66.0",

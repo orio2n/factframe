@@ -1,123 +1,148 @@
 # factframe
 
-**Des infographies dont chaque chiffre est vérifiable.**
+**Infographics where every figure can be checked.**
 
-factframe transforme une description JSON (des sources, des chiffres, des slides) en infographies prêtes à publier : carrousel LinkedIn, post carré, story, slide 16:9 ou A4. Chaque chiffre affiché est lu dans sa cellule Excel ou CSV, ou relié à la page précise d'une publication. Avant l'export, un linter vérifie les chiffres, les sources, les débordements de texte et les contrastes.
+factframe turns a JSON description (sources, figures, slides) into infographics ready to publish: LinkedIn carousel, square post, story, 16:9 slide or A4. Every figure shown is read from its Excel or CSV cell, or tied to the exact page of a publication. Before export, a linter checks the figures, the sources, text overflow and contrast.
 
-C'est le pendant « image fixe » d'HyperFrames : pensé pour qu'un agent comme Claude produise le contenu, et que l'outil garantisse la justesse, la constance du rendu et le bon format.
+It is the still-image counterpart of HyperFrames: built so that an agent such as Claude writes the content, while the tool guarantees accuracy, consistent rendering and the right format.
 
 | | | |
 |---|---|---|
-| ![Couverture](docs/exemple-01.png) | ![Anneau](docs/exemple-03.png) | ![Barres](docs/exemple-04.png) |
+| ![Cover](docs/example-01.png) | ![Donut](docs/example-03.png) | ![Comparison](docs/example-05.png) |
 
-*Extraits du carrousel d'exemple (`examples/barometre-hybride`). Données fictives.*
+*Slides from the example carousel (`examples/hybrid-work-survey`). Fictional data.*
 
-## Pourquoi
+## Why
 
-Les modèles qui « dessinent » une infographie inventent souvent les chiffres. Claude sait déjà écrire une infographie en HTML, mais rien ne garantit que ses chiffres correspondent à la source. factframe sépare les deux rôles :
+Models that "draw" an infographic often make up the numbers. Claude can already write an infographic in HTML, but nothing guarantees that its figures match the source. factframe splits the two jobs:
 
-- **l'agent** choisit le message, la structure et les blocs ;
-- **factframe** lit les valeurs à la source, les formate, met en page, vérifie et exporte. Un chiffre sans source bloque l'export.
+- **the agent** chooses the message, the structure and the blocks;
+- **factframe** reads the values at the source, formats them, lays them out, checks and exports. A figure without a source blocks the export.
 
-## Démarrage
+## Getting started
 
 ```bash
 npm install
-node bin/factframe.js render examples/barometre-hybride/infographic.json
+node bin/factframe.js render examples/hybrid-work-survey/infographic.json
 ```
 
-Les fichiers sortent dans `examples/barometre-hybride/out/` : un PNG par slide, un PDF (le format attendu par LinkedIn pour un carrousel), le HTML, et une **note de sources** qui liste chaque chiffre affiché avec sa valeur exacte et sa cellule.
+The files land in `examples/hybrid-work-survey/out/`: one PNG per slide, a PDF (the format LinkedIn expects for a carousel), the HTML, and **source notes** listing every figure shown with its exact value and its cell.
 
-Le rendu utilise Chromium : celui de Playwright s'il est installé, sinon Chrome ou Edge. À défaut : `npx playwright install chromium`.
+Rendering uses Chromium: Playwright's own if installed, otherwise Chrome or Edge. Failing that: `npx playwright install chromium`.
 
-## Commandes
+## Commands
 
 ```bash
-factframe render <spec.json>   # vérifie puis exporte (PNG, PDF, HTML, note de sources)
-factframe lint <spec.json>     # vérifie seulement ; --json pour les agents, --static sans navigateur
-factframe blocks               # catalogue des blocs et de leurs propriétés
-factframe formats              # formats d'export
-factframe mcp                  # lance le serveur MCP (identique à factframe-mcp)
+factframe render <spec.json>   # check, then export (PNG, PDF, HTML, source notes)
+factframe lint <spec.json>     # check only; --json for agents, --static without a browser
+factframe blocks               # block catalogue and properties
+factframe typography           # typography presets and bundled fonts
+factframe formats              # export formats
+factframe mcp                  # start the MCP server (same as factframe-mcp)
 ```
 
-Options de `render` : `--out <dossier>`, `--format <nom>` pour décliner la même spec, `--png` / `--pdf` / `--html` pour choisir les sorties, `--force` pour exporter malgré des erreurs.
+`render` options: `--out <dir>`, `--format <name>` and `--typography <name>` to adapt the same spec, `--png` / `--pdf` / `--html` to pick outputs, `--force` to export despite errors.
 
-## La spec en bref
+## The spec in brief
 
 ```json
 {
-  "title": "Baromètre du travail hybride 2026",
+  "title": "Hybrid Work Survey 2026",
   "format": "linkedin-portrait",
+  "typography": "editorial",
   "sources": {
-    "modes": { "title": "Baromètre 2026 — modes de travail", "file": "data/modes.csv" }
+    "modes": { "title": "Hybrid Work Survey 2026 — work modes", "file": "data/modes.csv" }
   },
   "facts": {
-    "hybride":  { "source": "modes", "cell": "B2", "unit": "%", "label": "travaillent en hybride" },
-    "sur_site": { "source": "modes", "cell": "B3", "unit": "%" },
-    "ecart":    { "formula": "hybride - sur_site", "unit": "points" }
+    "hybrid":  { "source": "modes", "cell": "B2", "unit": "%", "label": "work in a hybrid mode" },
+    "on_site": { "source": "modes", "cell": "B3", "unit": "%" },
+    "gap":     { "formula": "hybrid - on_site", "unit": "points" }
   },
   "slides": [
     { "blocks": [
-      { "type": "title", "kicker": "Le constat", "title": "Plus d'un salarié sur deux travaille en hybride" },
-      { "type": "pictogram", "fact": "hybride" },
+      { "type": "title", "kicker": "The finding", "title": "More than half of employees now work hybrid" },
+      { "type": "pictogram", "fact": "hybrid" },
       { "type": "donut", "series": { "source": "modes", "labels": "A2:A4", "values": "B2:B4", "unit": "%" } }
     ]}
   ]
 }
 ```
 
-- Un chiffre vient d'un **fichier** (`cell`, la valeur est lue dans le CSV ou le XLSX), d'une **publication** (`value` + `locator` : page, tableau) ou d'un **calcul** (`formula`, la valeur est calculée et la formule tracée).
-- Dans les textes, un chiffre s'écrit `{{id}}`. Un nombre tapé à la main déclenche un avertissement.
-- Le pied de chaque slide cite automatiquement les sources des chiffres qu'elle affiche.
+- A figure comes from a **file** (`cell`: the value is read from the CSV or XLSX), from a **publication** (`value` + `locator`: page, table) or from a **calculation** (`formula`: the value is computed and the formula traced).
+- In texts, a figure is written `{{id}}`. A number typed by hand triggers a warning.
+- Each slide's footer automatically cites the sources of the figures it shows.
 
-La référence complète du format, les règles de design et la table des corrections du linter sont dans [le skill Claude](skills/factframe/SKILL.md).
+The full format reference, the design rules and the linter fix table are in [the Claude skill](skills/factframe/reference.md).
 
-## Blocs
+## Blocks
 
 `title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources`
 
-## Ce que vérifie le linter
+## Typography
 
-| Vérification | Niveau |
+factframe bundles 16 open-source font families (SIL Open Font License, via [Fontsource](https://fontsource.org)) and 11 presets that pair them for a kind of infographic. Fonts are embedded in the rendered page, so exports look the same on every machine, offline.
+
+![The 11 typography presets](docs/typography-presets.png)
+
+| Preset | Heading / body | For |
+|---|---|---|
+| `modern` (default) | Inter / Inter | any topic |
+| `corporate` | Manrope / Inter | consulting, finance, B2B |
+| `editorial` | Fraunces / Source Sans 3 | magazines, newsletters, studies |
+| `newsroom` | Playfair Display / Archivo | data journalism, press |
+| `tech` | Space Grotesk / Inter + JetBrains Mono | SaaS, AI, developers |
+| `startup` | Bricolage Grotesque / DM Sans | LinkedIn, marketing |
+| `playful` | Fredoka / Nunito | education, general public |
+| `luxury` | DM Serif Display / Manrope | premium brands, real estate |
+| `impact` | Oswald / Archivo | sports, events, shock figures |
+| `institutional` | Source Serif 4 / Source Sans 3 | public sector, health, annual reports |
+| `minimal` | Instrument Serif / Inter | design, culture, sustainability |
+
+Set `"typography": "<preset>"` in the spec or the brand kit, or adjust a preset with an object: `{ "preset": "editorial", "numbers": "Inter" }`. `node scripts/typography-specimens.js` renders the specimens above.
+
+## What the linter checks
+
+| Check | Level |
 |---|---|
-| Chiffre sans source, source inconnue, cellule vide ou non numérique | erreur |
-| Valeur saisie différente de la cellule ou du calcul | erreur |
-| Parts d'un anneau qui ne font pas 100 %, unités mélangées dans un graphique | erreur |
-| Texte qui déborde de la slide, contraste insuffisant (WCAG) | erreur |
-| Chiffre tapé en dur dans un texte, chiffre sans emplacement dans sa source | avertissement |
-| Arrondis qui ne tombent pas juste, texte trop petit pour le mobile, slide trop dense | avertissement |
+| Figure without a source, unknown source, empty or non-numeric cell | error |
+| Typed value different from the cell or the calculation | error |
+| Donut parts not adding up to 100%, mixed units in a chart | error |
+| Text overflowing the slide, insufficient contrast (WCAG) | error |
+| Unknown typography preset or font | error |
+| Figure hard-coded in a text, figure without a location in its source | warning |
+| Rounding that does not add up, text too small for mobile, slide too dense | warning |
 
 ## Formats
 
-| Nom | Taille | Usage |
+| Name | Size | Use |
 |---|---|---|
-| `linkedin-portrait` | 1080×1350 | carrousel LinkedIn, Instagram portrait |
-| `square` | 1080×1080 | post carré |
+| `linkedin-portrait` | 1080×1350 | LinkedIn carousel, Instagram portrait |
+| `square` | 1080×1080 | square post |
 | `story` | 1080×1920 | story, reel |
-| `slide-16x9` | 1920×1080 | présentation |
-| `a4-portrait` | A4 | impression (PNG ≈ 290 dpi, PDF vectoriel) |
+| `slide-16x9` | 1920×1080 | presentation |
+| `a4-portrait` | A4 | print (PNG ≈ 290 dpi, vector PDF) |
 
-## Utiliser avec Claude : le serveur MCP
+## Using it with Claude: the MCP server
 
-Le serveur MCP local (stdio) expose trois outils :
+The local MCP server (stdio) exposes three tools:
 
-| Outil | Rôle |
+| Tool | Role |
 |---|---|
-| `get_guide` | Format de la spec, règles de design, catalogue des blocs, formats. Claude le lit avant sa première spec. |
-| `check_infographic` | Vérifie une spec sans rien écrire. Sur demande, renvoie l'image de chaque slide. |
-| `render_infographic` | Vérifie puis exporte (PNG, PDF, HTML, note de sources). Renvoie les chemins des fichiers et un aperçu de chaque slide, pour que Claude regarde son travail avant de le livrer. |
+| `get_guide` | Spec format, design rules, block catalogue, typography presets, formats. Claude reads it before its first spec. |
+| `check_infographic` | Checks a spec without writing anything. On request, returns an image of each slide. |
+| `render_infographic` | Checks, then exports (PNG, PDF, HTML, source notes). Returns the file paths and a preview of each slide, so Claude looks at its work before delivering it. |
 
-La spec se passe soit par chemin (`spec_path`), soit directement en JSON (`spec`). Dans ce cas, une source peut porter son tableau (`"data": [["mode", "part"], ["Hybride", 54]]`) : un client sans accès aux fichiers, comme Claude Desktop, peut donc tout envoyer d'un bloc. Le navigateur reste ouvert entre deux appels : après le premier, une vérification prend moins d'une seconde.
+The spec is passed either by path (`spec_path`) or directly as JSON (`spec`). In the latter case a source can carry its table (`"data": [["mode", "share"], ["Hybrid", 54]]`), so a client without file access, such as Claude Desktop, can send everything at once. Both check and render accept `format` and `typography` to try variants. The browser stays open between calls: after the first one, a check takes under a second.
 
-Installer d'abord les dépendances (`npm install` dans le dossier du dépôt), puis :
+Install the dependencies first (`npm install` in the repository folder), then:
 
 **Claude Code**
 
 ```bash
-claude mcp add factframe -- node /chemin/vers/factframe/bin/factframe-mcp.js
+claude mcp add factframe -- node /path/to/factframe/bin/factframe-mcp.js
 ```
 
-Ou installe le dépôt comme plugin Claude Code : `.claude-plugin/plugin.json` déclare à la fois le skill `factframe` et le serveur MCP.
+Or install the repository as a Claude Code plugin: `.claude-plugin/plugin.json` declares both the `factframe` skill and the MCP server.
 
 **Claude Desktop** (`claude_desktop_config.json`)
 
@@ -126,37 +151,43 @@ Ou installe le dépôt comme plugin Claude Code : `.claude-plugin/plugin.json` d
   "mcpServers": {
     "factframe": {
       "command": "node",
-      "args": ["C:\\chemin\\vers\\factframe\\bin\\factframe-mcp.js"],
-      "env": { "FACTFRAME_OUT_DIR": "C:\\Users\\moi\\Documents\\factframe" }
+      "args": ["C:\\path\\to\\factframe\\bin\\factframe-mcp.js"],
+      "env": { "FACTFRAME_OUT_DIR": "C:\\Users\\me\\Documents\\factframe" }
     }
   }
 }
 ```
 
-Une spec passée en JSON s'exporte dans `FACTFRAME_OUT_DIR/<titre>/` (par défaut `~/factframe/<titre>/`) ; une spec passée par chemin, dans `out/` à côté d'elle. `out_dir` permet de choisir.
+A spec passed as JSON is exported to `FACTFRAME_OUT_DIR/<title>/` (default `~/factframe/<title>/`); a spec passed by path, to `out/` next to it. `out_dir` lets you choose.
 
-Le serveur agit avec les droits de l'utilisateur : il lit les fichiers que cite la spec et écrit dans le dossier de sortie. Il est fait pour tourner en local, pas pour être exposé sur un réseau.
+The server acts with the user's rights: it reads the files the spec cites and writes to the output folder. It is meant to run locally, not to be exposed on a network.
 
-Sans MCP, le skill `skills/factframe` fait le même travail en passant par le CLI.
+Without MCP, the `skills/factframe` skill does the same job through the CLI.
 
-## Kit de marque
+## Brand kit
 
-`"brand": "ma-marque.json"` remplace tout ou partie de [brands/default.json](brands/default.json) : couleurs (claires, sombres, séries de graphiques), polices (fichiers embarqués dans le rendu) et logo en pied de page. Le linter revérifie les contrastes.
+`"brand": "my-brand.json"` replaces all or part of [brands/default.json](brands/default.json): colors (light, dark, chart series), typography (a preset, or the brand's own font files under `fontFiles`) and a footer logo. The linter checks contrast again.
 
-## Feuille de route
+## Roadmap
 
-- [x] Serveur MCP local (stdio)
-- [ ] Serveur MCP hébergé (HTTP, authentification, fichiers servis en téléchargement) pour l'utiliser depuis Claude ou ChatGPT sans installation
-- [ ] Courbes, cartes, bibliothèque d'icônes, blocs avant/après et top 10
-- [ ] Export modifiable : SVG propre, PPTX, Figma
-- [ ] Commande `init` et modèles de carrousels
-- [ ] Plages nommées Excel et sources Google Sheets
-- [ ] Pont vers HyperFrames pour animer une infographie
+- [x] Local MCP server (stdio)
+- [x] Bundled fonts and typography presets
+- [ ] Hosted MCP server (HTTP, authentication, files served for download) to use it from Claude or ChatGPT without installing anything
+- [ ] Line charts, maps, icon library, before/after and top-10 blocks
+- [ ] Editable export: clean SVG, PPTX, Figma
+- [ ] `init` command and carousel templates
+- [ ] Excel named ranges and Google Sheets sources
+- [ ] Bridge to HyperFrames to animate an infographic
 
-## Développement
+## Development
 
 ```bash
-npm test   # tests unitaires + un test de rendu dans le navigateur
+npm test                                 # unit tests + browser rendering tests
+node scripts/typography-specimens.js     # re-render docs/typography/
 ```
 
-`FACTFRAME_SKIP_BROWSER=1` saute le test qui lance Chromium ; `FACTFRAME_CHROME=<chemin>` force un exécutable.
+`FACTFRAME_SKIP_BROWSER=1` skips the tests that launch Chromium; `FACTFRAME_CHROME=<path>` forces an executable.
+
+## License of bundled fonts
+
+The fonts come from npm packages published by Fontsource and are distributed under the SIL Open Font License 1.1. Each package in `node_modules/@fontsource*` carries its license file.

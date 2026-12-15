@@ -66,8 +66,8 @@ export function domChecks({ minFontPx, maxWords }) {
       const culprit = blocks.find((b) => b.getBoundingClientRect().bottom > cr.bottom + 1) ?? blocks[blocks.length - 1];
       issues.push({
         level: 'error', code: 'overflow', slide: s, ...blockOf(culprit),
-        message: `Le contenu déborde de la slide de ${over} px.`,
-        hint: 'Raccourcis les textes, retire un bloc ou répartis le contenu sur deux slides.',
+        message: `The content overflows the slide by ${over} px.`,
+        hint: 'Shorten the texts, remove a block or spread the content over two slides.',
       });
     }
 
@@ -86,8 +86,8 @@ export function domChecks({ minFontPx, maxWords }) {
         reportedX.add(key);
         issues.push({
           level: 'error', code: 'overflow-x', slide: s, ...where,
-          message: `Le texte « ${node.textContent.trim().slice(0, 40)} » dépasse la marge de ${Math.round(Math.max(r.right - cr.right, cr.left - r.left))} px.`,
-          hint: 'Raccourcis le libellé ou coupe les mots trop longs.',
+          message: `The text "${node.textContent.trim().slice(0, 40)}" runs past the margin by ${Math.round(Math.max(r.right - cr.right, cr.left - r.left))} px.`,
+          hint: 'Shorten the label or break the long words.',
         });
       }
     }
@@ -113,16 +113,16 @@ export function domChecks({ minFontPx, maxWords }) {
         reportedContrast.add(key);
         issues.push({
           level: 'error', code: 'contrast', slide: s, ...where,
-          message: `Contraste trop faible (${ratio.toFixed(2)}:1, minimum ${needed}:1) pour « ${el.textContent.trim().slice(0, 40)} ».`,
-          hint: 'Fonce le texte ou éclaircis le fond (couleurs du kit de marque).',
+          message: `Contrast too low (${ratio.toFixed(2)}:1, minimum ${needed}:1) for "${el.textContent.trim().slice(0, 40)}".`,
+          hint: 'Darken the text or lighten the background (brand kit colors).',
         });
       }
     }
     if (smallest) {
       issues.push({
         level: 'warning', code: 'font-too-small', slide: s, ...blockOf(smallest.el),
-        message: `Texte de ${Math.round(smallest.size)} px (« ${smallest.el.textContent.trim().slice(0, 30)} ») : illisible une fois réduit sur mobile (minimum ${minFontPx} px pour ce format).`,
-        hint: 'Agrandis ce texte ou supprime-le.',
+        message: `${Math.round(smallest.size)} px text ("${smallest.el.textContent.trim().slice(0, 30)}"): unreadable once scaled down on a phone (minimum ${minFontPx} px for this format).`,
+        hint: 'Enlarge this text or remove it.',
       });
     }
 
@@ -132,8 +132,8 @@ export function domChecks({ minFontPx, maxWords }) {
     if (words > maxWords) {
       issues.push({
         level: 'warning', code: 'too-many-words', slide: s,
-        message: `${words} mots sur la slide (repère : ${maxWords} au plus pour ce format).`,
-        hint: 'Une idée par slide : coupe le texte ou ajoute une slide.',
+        message: `${words} words on the slide (guideline: at most ${maxWords} for this format).`,
+        hint: 'One idea per slide: cut the text or add a slide.',
       });
     }
   });

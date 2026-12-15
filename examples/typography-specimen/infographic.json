@@ -1,0 +1,33 @@
+{
+  "title": "Typography specimen",
+  "description": "One square slide used to preview each typography preset (scripts/typography-specimens.js). Fictional data.",
+  "format": "square",
+  "footer": { "left": "Acme Consulting (fictional)" },
+
+  "sources": {
+    "modes": {
+      "title": "Acme Hybrid Work Survey 2026 — work modes (fictional survey)",
+      "short": "Acme survey 2026 (fictional data)",
+      "file": "../hybrid-work-survey/data/modes.csv"
+    }
+  },
+
+  "facts": {
+    "hybrid": { "source": "modes", "cell": "B2", "unit": "%" }
+  },
+
+  "slides": [
+    {
+      "valign": "between",
+      "blocks": [
+        { "type": "title", "size": "l", "kicker": "2026 survey", "title": "**Hybrid** work has become the norm" },
+        {
+          "type": "big-number",
+          "fact": "hybrid",
+          "label": "of respondents now split their week between home and office",
+          "context": "Fictional data, made up to compare typography presets."
+        }
+      ]
+    }
+  ]
+}

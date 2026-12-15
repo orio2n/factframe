@@ -1,4 +1,4 @@
-const NNBSP = ' '; // narrow no-break space, French typography before % and units
+const NNBSP = ' '; // narrow no-break space (French typography before % and symbols)
 const NBSP = ' ';
 
 export function escapeHtml(value) {
@@ -10,7 +10,7 @@ export function escapeHtml(value) {
 }
 
 /** Format a number for display, following the locale's typography. */
-export function formatValue(value, { locale = 'fr-FR', decimals, unit, prefix, sign } = {}) {
+export function formatValue(value, { locale = 'en-US', decimals, unit, prefix, sign } = {}) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '??';
   const opts = {};
   if (decimals != null) {
@@ -39,7 +39,8 @@ export function roundForDisplay(value, decimals) {
   return Math.round(value * f) / f;
 }
 
-const UNIT = String.raw`%|‰|€|\$|£|k€|M€|Md€|Mds?|millions?|milliards?|pts?|points?|fois`;
+// Units in English and French, so hand-typed figures are caught in both languages.
+const UNIT = String.raw`%|‰|€|\$|£|k€|M€|Md€|Mds?|bn|millions?|billions?|milliards?|pts?|points?|times|fois`;
 const NUMBER_RE = new RegExp(
   String.raw`[-+]?\d+(?:[   ]\d{3})*(?:[.,]\d+)?(?:[   ]?(${UNIT}))?(?![\p{L}\d])`,
   'giu',
@@ -47,7 +48,7 @@ const NUMBER_RE = new RegExp(
 
 /**
  * Find numbers typed by hand in a text, i.e. not coming from a {{fact}}.
- * Years (2026) and small bare counts ("3 conseils", "étape 2") are not statistics and are ignored.
+ * Years (2026) and small bare counts ("3 tips", "step 2") are not statistics and are ignored.
  */
 export function findHardNumbers(text) {
   const stripped = String(text ?? '').replace(/\{\{[^}]*\}\}/g, ' ');

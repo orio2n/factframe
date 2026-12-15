@@ -8,77 +8,82 @@ import { z } from 'zod';
 import { launchBrowser } from './browser.js';
 import { FORMATS } from './formats.js';
 import { run, slugify } from './pipeline.js';
-import { formatBlocks, formatFormats, formatIssues } from './report.js';
+import { formatBlocks, formatFormats, formatIssues, formatTypography } from './report.js';
+import { TYPOGRAPHY } from './typography.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8'));
 
-const INSTRUCTIONS = `factframe produit des infographies et des carrousels (LinkedIn, Instagram, story, slide 16:9, A4) dont chaque chiffre est relié à sa source et vérifié avant l'export en PNG et PDF.
-Méthode : appelle get_guide avant d'écrire ta première spec. Écris la spec, appelle check_infographic et corrige jusqu'à 0 erreur, puis appelle render_infographic et regarde les aperçus avant de livrer.
-N'invente jamais un chiffre, une source, une URL ou un emplacement : sans source, demande-la à l'utilisateur ou retire le chiffre.`;
+const INSTRUCTIONS = `factframe makes infographics and carousels (LinkedIn, Instagram, story, 16:9 slide, A4) in which every figure is tied to its source and checked before the PNG and PDF export.
+Method: call get_guide before writing your first spec. Write the spec, call check_infographic and fix until there are 0 errors, then call render_infographic and look at the previews before delivering.
+Never invent a figure, a source, a URL or a location: without a source, ask the user for it or drop the figure.`;
 
-const MCP_WORKFLOW = `# factframe — guide pour le serveur MCP
+const MCP_WORKFLOW = `# factframe — guide for the MCP server
 
-Tu passes la spec aux outils de deux façons :
-- **spec_path** : chemin absolu d'un fichier .json sur la machine du serveur. Les sources "file" se résolvent à partir de son dossier.
-- **spec** : l'objet JSON directement. Les sources "file" se résolvent à partir de **base_dir**. Sans accès aux fichiers de l'utilisateur, mets les tableaux dans la spec avec "data" (voir plus bas) et indique l'origine des données avec "url" ou "document".
+You pass the spec to the tools in one of two ways:
+- **spec_path**: absolute path of a .json file on the server's machine. "file" sources resolve from its folder.
+- **spec**: the JSON object itself. "file" sources resolve from **base_dir**. Without access to the user's files, put the tables in the spec with "data" (see below) and say where the data comes from with "url" or "document".
 
-Boucle de travail :
-1. **check_infographic** : vérifie tout (chiffres, sources, débordements, contrastes) sans rien écrire. Avec "previews": true, il renvoie aussi l'image de chaque slide.
-2. Corrige chaque erreur et chaque avertissement, puis revérifie.
-3. **render_infographic** : exporte les PNG, le PDF, le HTML et la note de sources, puis renvoie un aperçu de chaque slide. Regarde-les : le linter ne juge pas si une slide est claire.
-4. Donne à l'utilisateur les chemins des fichiers et la note de sources.
+Working loop:
+1. **check_infographic**: checks everything (figures, sources, overflow, contrast) without writing anything. With "previews": true it also returns an image of each slide.
+2. Fix every error and every warning, then check again.
+3. **render_infographic**: exports the PNGs, the PDF, the HTML and the source notes, then returns a preview of each slide. Look at them: the linter cannot judge whether a slide is clear.
+4. Give the user the file paths and the source notes.
 
-## Données intégrées à la spec
+To try another look, pass "typography" (a preset name) to either tool without editing the spec.
 
-Une source peut porter son tableau : la première ligne est l'en-tête, et "cell" se lit comme dans Excel (B2 = 2e colonne, 2e ligne).
+## Data embedded in the spec
+
+A source can carry its table: the first row is the header, and "cell" reads like Excel (B2 = 2nd column, 2nd row).
 
 \`\`\`json
 "sources": {
-  "enquete": {
-    "title": "Titre exact de l'étude",
+  "survey": {
+    "title": "Exact title of the study",
     "url": "https://…",
-    "data": [["mode", "part"], ["Hybride", 54], ["Sur site", 31], ["À distance", 15]]
+    "data": [["mode", "share"], ["Hybrid", 54], ["On site", 31], ["Remote", 15]]
   }
 }
 \`\`\`
 
-"data" accepte aussi un texte CSV. Ne recopie dans "data" que des valeurs lues dans la source citée.
+"data" also accepts CSV text. Only copy into "data" values read in the cited source.
 `;
 
 function resolveInput({ spec, spec_path: specPath, base_dir: baseDir }) {
-  if (spec && specPath) throw new Error('Donne soit "spec", soit "spec_path", pas les deux.');
+  if (spec && specPath) throw new Error('Give either "spec" or "spec_path", not both.');
   if (specPath) return specPath;
   if (spec) return { spec, baseDir };
-  throw new Error('Donne la spec : "spec" (objet JSON) ou "spec_path" (chemin d\'un fichier .json).');
+  throw new Error('Give the spec: "spec" (a JSON object) or "spec_path" (the path of a .json file).');
 }
 
 function defaultOutDir(args) {
   if (args.spec_path) return path.join(path.dirname(path.resolve(args.spec_path)), 'out');
   const root = process.env.FACTFRAME_OUT_DIR ?? path.join(os.homedir(), 'factframe');
-  return path.join(root, slugify(args.spec?.title ?? 'infographie'));
+  return path.join(root, slugify(args.spec?.title ?? 'infographic'));
 }
 
 function previewContent(previews) {
   return previews.flatMap(({ slide, png }) => [
-    { type: 'text', text: `Slide ${slide} :` },
+    { type: 'text', text: `Slide ${slide}:` },
     { type: 'image', data: png.toString('base64'), mimeType: 'image/png' },
   ]);
 }
 
 function failure(err) {
-  return { isError: true, content: [{ type: 'text', text: `factframe : ${err.message}` }] };
+  return { isError: true, content: [{ type: 'text', text: `factframe: ${err.message}` }] };
 }
 
 const specInput = {
   spec: z.record(z.string(), z.any()).optional()
-    .describe('La spec complète (title, format, sources, facts, slides). À donner si "spec_path" n\'est pas utilisé.'),
+    .describe('The full spec (title, format, sources, facts, slides). Give it when "spec_path" is not used.'),
   spec_path: z.string().optional()
-    .describe('Chemin absolu d\'un fichier de spec .json sur la machine du serveur. À donner si "spec" n\'est pas utilisé.'),
+    .describe('Absolute path of a .json spec file on the server\'s machine. Give it when "spec" is not used.'),
   base_dir: z.string().optional()
-    .describe('Avec "spec" : dossier où résoudre les chemins relatifs des sources "file" et du kit de marque.'),
+    .describe('With "spec": folder used to resolve relative paths of "file" sources and of the brand kit.'),
   format: z.enum(Object.keys(FORMATS)).optional()
-    .describe('Remplace le format de la spec, pour décliner la même infographie.'),
+    .describe('Overrides the spec\'s format, to adapt the same infographic.'),
+  typography: z.enum(Object.keys(TYPOGRAPHY)).optional()
+    .describe('Overrides the spec\'s typography preset (fonts and type settings).'),
 };
 
 export function createServer() {
@@ -97,13 +102,14 @@ export function createServer() {
   const server = new McpServer({ name: 'factframe', version }, { instructions: INSTRUCTIONS });
 
   server.registerTool('get_guide', {
-    title: 'Guide factframe',
-    description: 'Renvoie le format de la spec, les règles de design, le catalogue des blocs, les formats et la table des corrections du linter. À lire avant d\'écrire une première spec.',
+    title: 'factframe guide',
+    description: 'Returns the spec format, the design rules, the block catalogue, the typography presets, the formats and how to fix each linter finding. Read it before writing a first spec.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => {
     try {
       const reference = await readFile(path.join(ROOT, 'skills', 'factframe', 'reference.md'), 'utf8');
-      const text = `${MCP_WORKFLOW}\n${reference}\n## Catalogue des blocs\n\n\`\`\`\n${formatBlocks()}\n\`\`\`\n\n## Formats\n\n\`\`\`\n${formatFormats()}\n\`\`\`\n`;
+      const text = `${MCP_WORKFLOW}\n${reference}\n## Block catalogue\n\n\`\`\`\n${formatBlocks()}\n\`\`\`\n\n`
+        + `## Typography\n\n\`\`\`\n${formatTypography()}\n\`\`\`\n\n## Formats\n\n\`\`\`\n${formatFormats()}\n\`\`\`\n`;
       return { content: [{ type: 'text', text }] };
     } catch (err) {
       return failure(err);
@@ -111,11 +117,11 @@ export function createServer() {
   });
 
   server.registerTool('check_infographic', {
-    title: 'Vérifier une infographie',
-    description: 'Vérifie une spec factframe sans rien exporter : chiffres reliés à leur source, valeurs conformes aux cellules, totaux, débordements de texte, contrastes, densité. Renvoie la liste des problèmes avec la correction à faire, et sur demande l\'aperçu de chaque slide.',
+    title: 'Check an infographic',
+    description: 'Checks a factframe spec without exporting anything: figures tied to their sources, values matching their cells, totals, text overflow, contrast, density. Returns the list of findings with the fix to make, and on request a preview of each slide.',
     inputSchema: {
       ...specInput,
-      previews: z.boolean().optional().describe('Renvoie aussi une image de chaque slide (par défaut : non).'),
+      previews: z.boolean().optional().describe('Also return an image of each slide (default: no).'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async (args) => {
@@ -126,18 +132,25 @@ export function createServer() {
       try {
         browser = await getBrowser();
       } catch (err) {
-        note = `\n\nNavigateur indisponible : seules les vérifications de chiffres et de sources ont été faites (${err.message.split('\n')[0]}).`;
+        note = `\n\nNo browser available: only the figure and source checks were run (${err.message.split('\n')[0]}).`;
       }
       const result = await run(input, {
-        mode: 'lint', format: args.format, browser, staticOnly: !browser, previews: Boolean(args.previews && browser),
+        mode: 'lint',
+        format: args.format,
+        typography: args.typography,
+        browser,
+        staticOnly: !browser,
+        previews: Boolean(args.previews && browser),
       });
-      const verdict = result.ok ? 'Aucune erreur : la spec peut être exportée.' : 'Des erreurs bloquent l\'export : corrige-les puis revérifie.';
+      const verdict = result.ok ? 'No errors: the spec can be exported.' : 'Errors block the export: fix them, then check again.';
       return {
         content: [
           { type: 'text', text: `${formatIssues(result.issues)}\n\n${verdict}${note}` },
           ...previewContent(result.previews),
         ],
-        structuredContent: { ok: result.ok, format: result.compiled.format.name, issues: result.issues },
+        structuredContent: {
+          ok: result.ok, format: result.compiled.format.name, typography: result.compiled.typography.preset, issues: result.issues,
+        },
       };
     } catch (err) {
       return failure(err);
@@ -145,18 +158,18 @@ export function createServer() {
   });
 
   server.registerTool('render_infographic', {
-    title: 'Exporter une infographie',
-    description: 'Vérifie puis exporte une spec factframe : un PNG par slide, un PDF (le format d\'un carrousel LinkedIn), le HTML et une note de sources qui relie chaque chiffre affiché à sa cellule ou à sa page. Refuse d\'exporter tant que le linter trouve des erreurs. Renvoie les chemins des fichiers et un aperçu de chaque slide.',
+    title: 'Export an infographic',
+    description: 'Checks, then exports a factframe spec: one PNG per slide, a PDF (the format of a LinkedIn carousel), the HTML, and source notes tying every figure shown to its cell or page. Refuses to export while the linter finds errors. Returns the file paths and a preview of each slide.',
     inputSchema: {
       ...specInput,
       out_dir: z.string().optional()
-        .describe('Dossier de sortie. Par défaut : out/ à côté de la spec, ou ~/factframe/<titre>/ pour une spec passée en ligne.'),
-      name: z.string().optional().describe('Nom des fichiers exportés (par défaut : dérivé du titre).'),
+        .describe('Output folder. Default: out/ next to the spec, or ~/factframe/<title>/ for a spec passed inline.'),
+      name: z.string().optional().describe('Base name of the exported files (default: derived from the title).'),
       outputs: z.array(z.enum(['png', 'pdf', 'html'])).optional()
-        .describe('Sorties à produire (par défaut : toutes). La note de sources est toujours produite.'),
+        .describe('Outputs to produce (default: all). Source notes are always produced.'),
       force: z.boolean().optional()
-        .describe('Exporte malgré les erreurs du linter. Seulement si l\'utilisateur le demande explicitement.'),
-      previews: z.boolean().optional().describe('Renvoie l\'image de chaque slide (par défaut : oui).'),
+        .describe('Export despite linter errors. Only when the user explicitly asks for it.'),
+      previews: z.boolean().optional().describe('Return an image of each slide (default: yes).'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async (args) => {
@@ -166,6 +179,7 @@ export function createServer() {
       const result = await run(input, {
         mode: 'render',
         format: args.format,
+        typography: args.typography,
         out: args.out_dir ?? defaultOutDir(args),
         name: args.name,
         force: Boolean(args.force),
@@ -177,14 +191,19 @@ export function createServer() {
       });
       const lines = [formatIssues(result.issues)];
       if (result.files.length) {
-        lines.push('', 'Fichiers exportés :', ...result.files.map((f) => `- ${f}`));
+        lines.push('', 'Exported files:', ...result.files.map((f) => `- ${f}`));
       } else {
-        lines.push('', 'Export annulé : des erreurs bloquent l\'export. Corrige-les (aperçus ci-dessous), puis relance.');
+        lines.push('', 'Export cancelled: errors block the export. Fix them (previews below), then try again.');
       }
       return {
         content: [{ type: 'text', text: lines.join('\n') }, ...previewContent(result.previews)],
         structuredContent: {
-          ok: result.ok, exported: result.files.length > 0, format: result.compiled.format.name, issues: result.issues, files: result.files,
+          ok: result.ok,
+          exported: result.files.length > 0,
+          format: result.compiled.format.name,
+          typography: result.compiled.typography.preset,
+          issues: result.issues,
+          files: result.files,
         },
       };
     } catch (err) {

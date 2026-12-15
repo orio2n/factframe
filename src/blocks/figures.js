@@ -1,10 +1,10 @@
 export const bigNumber = {
   type: 'big-number',
-  description: 'Un chiffre clé en très grand, avec sa phrase d\'explication. Un seul par slide.',
+  description: 'One key figure, very large, with the sentence that explains it. One per slide.',
   props: {
-    fact: { type: 'fact', required: true, desc: 'identifiant du chiffre (ou { source, cell })' },
-    label: { type: 'text', desc: 'ce que mesure le chiffre ; par défaut le "label" du chiffre' },
-    context: { type: 'text', desc: 'phrase de contexte, en plus petit' },
+    fact: { type: 'fact', required: true, desc: 'fact id (or { source, cell })' },
+    label: { type: 'text', desc: 'what the figure measures; defaults to the fact\'s "label"' },
+    context: { type: 'text', desc: 'a smaller line of context' },
   },
   render(p, ctx) {
     const fact = ctx.fact(p.fact);
@@ -18,14 +18,14 @@ export const bigNumber = {
 
 export const statGrid = {
   type: 'stat-grid',
-  description: 'Grille de 2 à 6 chiffres clés avec leur libellé.',
+  description: 'Grid of 2 to 6 key figures with their labels.',
   props: {
-    items: { type: 'array', required: true, desc: 'liste de { fact, label? }' },
-    columns: { type: 'number', desc: 'nombre de colonnes (par défaut 2, ou 3 pour 3 chiffres)' },
+    items: { type: 'array', required: true, desc: 'list of { fact, label? }' },
+    columns: { type: 'number', desc: 'number of columns (default 2, or 3 for three figures)' },
   },
   render(p, ctx) {
     const items = (Array.isArray(p.items) ? p.items : []).map((it) => ({ ...it, fact: ctx.fact(it.fact) })).filter((it) => it.fact);
-    if (items.length > 6) ctx.warn('too-many-items', `${items.length} chiffres dans la grille : au-delà de 6, aucun ne ressort.`, 'Garde les chiffres qui portent le message.');
+    if (items.length > 6) ctx.warn('too-many-items', `${items.length} figures in the grid: past 6, none stands out.`, 'Keep the figures that carry the message.');
     const columns = p.columns ?? (items.length === 3 ? 3 : items.length === 1 ? 1 : 2);
     return `<div class="ff-stats" style="--cols:${columns}">${items.map((it) => '<div class="ff-stat">'
       + `<div class="ff-stat-value">${ctx.factHtml(it.fact)}</div>`
@@ -35,11 +35,11 @@ export const statGrid = {
 
 export const comparison = {
   type: 'comparison',
-  description: 'Comparatif côte à côte (A vs B, avant/après). Chaque côté : { title, fact?, text? }.',
+  description: 'Side-by-side comparison (A vs B, before/after). Each side: { title, fact?, text? }.',
   props: {
     left: { type: 'object', required: true, desc: '{ title, fact?, text? }' },
     right: { type: 'object', required: true, desc: '{ title, fact?, text? }' },
-    vs: { type: 'text', desc: 'mot entre les deux colonnes (par défaut « vs »)' },
+    vs: { type: 'text', desc: 'word between the two columns (default "vs")' },
     highlight: { type: 'enum', values: ['left', 'right', 'none'] },
   },
   render(p, ctx) {
@@ -55,7 +55,7 @@ export const comparison = {
     const l = p.left?.fact ? ctx.fact(p.left.fact) : null;
     const r = p.right?.fact ? ctx.fact(p.right.fact) : null;
     if (l && r && (l.unit ?? '') !== (r.unit ?? '')) {
-      ctx.warn('mixed-units', `Les deux côtés n'ont pas la même unité (${l.unit || 'sans unité'} / ${r.unit || 'sans unité'}).`, 'On ne compare que des chiffres de même nature.');
+      ctx.warn('mixed-units', `The two sides do not share a unit (${l.unit || 'no unit'} / ${r.unit || 'no unit'}).`, 'Only compare figures of the same kind.');
     }
     return `<div class="ff-compare">${side(p.left, 'left')}<div class="ff-compare-vs">${ctx.text(p.vs ?? 'vs', { numbers: false })}</div>${side(p.right, 'right')}</div>`;
   },
@@ -63,11 +63,11 @@ export const comparison = {
 
 export const pictogram = {
   type: 'pictogram',
-  description: 'Grille de points remplie selon une proportion (« 54 salariés sur 100 »). Parle mieux qu\'un pourcentage seul.',
+  description: 'Grid of dots filled to a proportion ("54 people out of 100"). Speaks louder than a bare percentage.',
   props: {
-    fact: { type: 'fact', required: true, desc: 'un pourcentage, ou un nombre à rapporter à "of"' },
-    of: { type: 'number', desc: 'le total de référence si le chiffre n\'est pas un % (ex. 3 sur 10)' },
-    dots: { type: 'enum', values: [10, 20, 50, 100], desc: 'nombre de points dessinés (100 par défaut pour un %)' },
+    fact: { type: 'fact', required: true, desc: 'a percentage, or a count to compare with "of"' },
+    of: { type: 'number', desc: 'the reference total when the figure is not a % (e.g. 3 out of 10)' },
+    dots: { type: 'enum', values: [10, 20, 50, 100], desc: 'number of dots drawn (100 by default for a %)' },
     label: { type: 'text' },
   },
   render(p, ctx) {
@@ -75,12 +75,12 @@ export const pictogram = {
     if (!fact?.ok) return '';
     const of = p.of ?? (fact.unit === '%' ? 100 : null);
     if (!of) {
-      ctx.error('missing-prop', 'Ce chiffre n\'est pas un pourcentage : indique "of" (le total de référence).');
+      ctx.error('missing-prop', 'This figure is not a percentage: set "of" (the reference total).');
       return '';
     }
     const ratio = fact.value / of;
     if (ratio < 0 || ratio > 1) {
-      ctx.error('out-of-range', `Le pictogramme ne peut pas montrer ${fact.display} sur ${of}.`);
+      ctx.error('out-of-range', `The pictogram cannot show ${fact.display} out of ${of}.`);
       return '';
     }
     const dots = p.dots ?? (of <= 20 ? of : 100);

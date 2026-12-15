@@ -17,7 +17,7 @@ export async function launchBrowser() {
     }
   }
   throw new Error(
-    'Aucun navigateur Chromium utilisable. Installe celui de Playwright avec `npx playwright install chromium`, '
-    + `installe Chrome, ou indique un exécutable dans FACTFRAME_CHROME.\n  ${failures.join('\n  ')}`,
+    'No usable Chromium browser. Install Playwright\'s with `npx playwright install chromium`, '
+    + `install Chrome, or set FACTFRAME_CHROME to an executable.\n  ${failures.join('\n  ')}`,
   );
 }

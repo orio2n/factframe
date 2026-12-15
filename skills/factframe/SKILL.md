@@ -1,35 +1,37 @@
 ---
 name: factframe
-description: Crée des infographies et des carrousels sourcés (LinkedIn, Instagram, story, slide 16:9, A4) dont chaque chiffre est relié à sa source et vérifié par un linter avant l'export en PNG et PDF. À utiliser quand on demande une infographie, un carrousel LinkedIn, un visuel de chiffres clés, ou la synthèse visuelle d'une étude, d'un rapport, d'un fichier Excel ou CSV.
+description: Creates sourced infographics and carousels (LinkedIn, Instagram, story, 16:9 slide, A4) in which every figure is tied to its source and checked by a linter before the PNG and PDF export. Use it when asked for an infographic, a LinkedIn carousel, a key-figures visual, or a visual summary of a study, a report, an Excel or CSV file.
 ---
 
-# factframe : des infographies dont chaque chiffre est vérifiable
+# factframe: infographics where every figure can be checked
 
-Tu n'écris ni HTML ni coordonnées. Tu écris une **spec JSON** : des sources, des chiffres (« facts ») reliés à ces sources, puis des slides composées de blocs. factframe lit les chiffres dans leurs fichiers, met en page, vérifie tout dans un vrai navigateur, puis exporte.
+You write no HTML and no coordinates. You write a **JSON spec**: sources, figures ("facts") tied to those sources, then slides made of blocks. factframe reads the figures from their files, lays them out, checks everything in a real browser, then exports.
 
-La règle d'or : **aucun chiffre n'apparaît sans source.** Si un chiffre n'a pas de source, demande-la à l'utilisateur ou retire-le. N'invente jamais une valeur, une URL ou un emplacement.
+The golden rule: **no figure appears without a source.** If a figure has no source, ask the user for it or drop it. Never invent a value, a URL or a location.
 
-**Avant d'écrire ta première spec, lis [reference.md](reference.md)** (dans le dossier de ce skill) : format de la spec, choix des blocs, règles de design et corrections du linter.
+**Before writing your first spec, read [reference.md](reference.md)** (in this skill's folder): spec format, block choice, typography, design rules and linter fixes.
 
-## Lancer l'outil
+## Running the tool
 
-Si les outils MCP `factframe` sont disponibles (`get_guide`, `check_infographic`, `render_infographic`), utilise-les : ils renvoient directement l'aperçu de chaque slide. Sinon, passe par le CLI.
+If the `factframe` MCP tools are available (`get_guide`, `check_infographic`, `render_infographic`), use them: they return a preview of each slide directly. Otherwise, use the CLI.
 
-Le CLI se trouve deux dossiers au-dessus de ce skill : `<racine>/bin/factframe.js`, où `<racine>` est le dossier qui contient `skills/`.
+The CLI sits two folders above this skill: `<root>/bin/factframe.js`, where `<root>` is the folder that contains `skills/`.
 
 ```bash
-node <racine>/bin/factframe.js blocks            # catalogue des blocs et de leurs propriétés
-node <racine>/bin/factframe.js lint spec.json     # vérifie (ajoute --json pour un retour structuré)
-node <racine>/bin/factframe.js render spec.json   # vérifie puis exporte dans out/
+node <root>/bin/factframe.js blocks            # block catalogue and properties
+node <root>/bin/factframe.js typography        # typography presets and bundled fonts
+node <root>/bin/factframe.js lint spec.json     # check (add --json for structured output)
+node <root>/bin/factframe.js render spec.json   # check, then export into out/
 ```
 
-Si `<racine>/node_modules` n'existe pas, lance d'abord `npm install` dans `<racine>`. Le rendu utilise Chromium : celui de Playwright, ou Chrome/Edge installé sur la machine. Si aucun n'est trouvé, lance `npx playwright install chromium`.
+If `<root>/node_modules` does not exist, run `npm install` in `<root>` first. Rendering uses Chromium: Playwright's own, or Chrome/Edge installed on the machine. If none is found, run `npx playwright install chromium`.
 
-## Méthode
+## Method
 
-1. **Rassembler les données.** Un fichier fourni (CSV, XLSX) : tu cites ses cellules. Une publication ou une page web : tu recopies la valeur et tu dis où elle se trouve. Un chiffre calculé (écart, évolution, total) : tu écris sa formule, tu ne fais pas le calcul toi-même.
-2. **Écrire le message avant la forme.** Une phrase par slide : ce que le lecteur doit retenir. Elle devient le titre.
-3. **Écrire la spec** (voir reference.md), à côté des fichiers de données.
-4. **`lint`, puis corriger** jusqu'à 0 erreur. Traite aussi les avertissements : chacun signale un vrai défaut.
-5. **`render`, puis regarder chaque PNG** avec l'outil de lecture d'image avant de livrer. Le linter vérifie les chiffres, les débordements et les contrastes ; il ne juge pas si la slide est claire.
-6. **Livrer** les PNG (ou le PDF pour un carrousel LinkedIn) **et** la note de sources `*.sources.md`.
+1. **Gather the data.** A file provided (CSV, XLSX): cite its cells. A publication or a web page: copy the value and say where it is. A computed figure (gap, change, total): write its formula, do not compute it yourself.
+2. **Write the message before the form.** One sentence per slide: what the reader must remember. It becomes the title.
+3. **Pick a typography preset** that fits the audience (see reference.md), unless the brand kit already sets one.
+4. **Write the spec** (see reference.md), next to the data files.
+5. **`lint`, then fix** until there are 0 errors. Deal with warnings too: each one points to a real defect.
+6. **`render`, then look at every PNG** with the image reading tool before delivering. The linter checks figures, overflow and contrast; it does not judge whether a slide is clear.
+7. **Deliver** the PNGs (or the PDF for a LinkedIn carousel) **and** the source notes `*.sources.md`.

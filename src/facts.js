@@ -11,13 +11,13 @@ export function parseFormula(src) {
     const t = next();
     if (t === '(') {
       const node = expr();
-      if (next() !== ')') throw new Error('parenthèse fermante manquante');
+      if (next() !== ')') throw new Error('missing closing parenthesis');
       return node;
     }
     if (t === '-') return { op: 'neg', a: factor() };
     if (t && /^\d/.test(t)) return { num: Number(t) };
     if (t && /^[A-Za-z_]/.test(t)) return { id: t };
-    throw new Error(`élément inattendu « ${t ?? 'fin de formule'} »`);
+    throw new Error(`unexpected "${t ?? 'end of formula'}"`);
   };
   const term = () => {
     let node = factor();
@@ -30,7 +30,7 @@ export function parseFormula(src) {
     return node;
   };
   const tree = expr();
-  if (i < tokens.length) throw new Error(`élément inattendu « ${tokens[i]} »`);
+  if (i < tokens.length) throw new Error(`unexpected "${tokens[i]}"`);
   return tree;
 }
 
@@ -43,7 +43,7 @@ function evaluate(node, lookup) {
   if (node.op === '+') return a + b;
   if (node.op === '-') return a - b;
   if (node.op === '*') return a * b;
-  if (b === 0) throw new Error('division par zéro');
+  if (b === 0) throw new Error('division by zero');
   return a / b;
 }
 
@@ -54,9 +54,9 @@ function sameValue(a, b, decimals) {
 
 /**
  * Resolves every number shown in the infographic to a "fact":
- * { id, value, display, unit, decimals, label, source, provenance, ok }.
- * A fact read from a file takes its value from the cell; a fact from a document or URL
- * must state its value and say where it is (locator).
+ * { id, value, display, unit, decimals, label, sourceIds, provenance, ok }.
+ * A fact read from a table takes its value from the cell; a fact from a document or URL
+ * must state its value and say where it is (locator); a derived fact is computed from a formula.
  */
 export class FactStore {
   constructor({ spec, registry, issues, locale }) {
@@ -82,9 +82,9 @@ export class FactStore {
       id = ref;
       def = this.defs[ref];
       if (!def) {
-        this.issues.error('unknown-fact', `Le chiffre « ${ref} » n'est pas déclaré dans "facts".`, {
+        this.issues.error('unknown-fact', `Fact "${ref}" is not declared in "facts".`, {
           ...where,
-          hint: 'Déclare-le dans "facts" avec sa source, ou corrige l\'identifiant.',
+          hint: 'Declare it in "facts" with its source, or fix the id.',
         });
         return null;
       }
@@ -92,18 +92,26 @@ export class FactStore {
       def = ref;
       id = ref.id ?? (ref.source && ref.cell ? `${ref.source}:${ref.cell}` : `inline:${JSON.stringify(ref)}`);
     } else {
-      this.issues.error('invalid-fact', 'Référence de chiffre invalide : attendu un identifiant ou un objet { source, cell }.', where);
+      this.issues.error('invalid-fact', 'Invalid fact reference: expected an id or an object { source, cell }.', where);
       return null;
     }
     if (this.cache.has(id)) return this.cache.get(id);
     if (this.resolving.has(id)) {
-      this.issues.error('formula-cycle', `Le chiffre « ${id} » dépend de lui-même dans une formule.`, { ...where, path: `facts.${id}` });
+      this.issues.error('formula-cycle', `Fact "${id}" depends on itself through a formula.`, { ...where, path: `facts.${id}` });
       return null;
     }
     this.resolving.add(id);
     const fact = def.formula != null ? this.derive(id, def, where) : this.build(id, def, where);
     this.resolving.delete(id);
     this.cache.set(id, fact);
+    return fact;
+  }
+
+  finish(fact, def) {
+    fact.ok = typeof fact.value === 'number' && Number.isFinite(fact.value);
+    fact.display = formatValue(fact.value, {
+      locale: this.locale, decimals: def.decimals, unit: def.unit, prefix: def.prefix, sign: def.sign,
+    });
     return fact;
   }
 
@@ -119,30 +127,26 @@ export class FactStore {
       const inputs = new Map();
       const value = evaluate(tree, (ref) => {
         const input = this.resolve(ref, at);
-        if (!input?.ok) throw new Error(`le chiffre « ${ref} » est introuvable ou invalide`);
+        if (!input?.ok) throw new Error(`fact "${ref}" is missing or invalid`);
         inputs.set(ref, input);
         return input.value;
       });
       fact.inputs = [...inputs.values()];
       fact.sourceIds = [...new Set(fact.inputs.flatMap((f) => f.sourceIds))];
       const shown = String(def.formula).replace(/[A-Za-z_][\w.]*/g, (ref) => String(inputs.get(ref)?.value ?? ref));
-      fact.provenance = `calcul : ${def.formula} = ${shown}`;
+      fact.provenance = `computed: ${def.formula} = ${shown}`;
       fact.value = value * (def.scale ?? 1);
       if (typeof def.value === 'number' && !sameValue(def.value, fact.value, def.decimals)) {
-        this.issues.error('value-mismatch', `Le chiffre « ${id} » vaut ${def.value} dans la spec mais le calcul donne ${fact.value}.`, {
-          ...at, hint: 'Le calcul fait foi : retire "value" ou corrige la formule.',
+        this.issues.error('value-mismatch', `Fact "${id}" is ${def.value} in the spec but the formula gives ${fact.value}.`, {
+          ...at, hint: 'The formula wins: remove "value" or fix the formula.',
         });
       }
     } catch (err) {
-      this.issues.error('invalid-formula', `Formule du chiffre « ${id} » : ${err.message}.`, {
-        ...at, hint: 'Exemple : "formula": "(ventes_2026 - ventes_2025) / ventes_2025 * 100".',
+      this.issues.error('invalid-formula', `Formula of fact "${id}": ${err.message}.`, {
+        ...at, hint: 'Example: "formula": "(sales_2026 - sales_2025) / sales_2025 * 100".',
       });
     }
-    fact.ok = typeof fact.value === 'number' && Number.isFinite(fact.value);
-    fact.display = formatValue(fact.value, {
-      locale: this.locale, decimals: def.decimals, unit: def.unit, prefix: def.prefix, sign: def.sign,
-    });
-    return fact;
+    return this.finish(fact, def);
   }
 
   build(id, def, where) {
@@ -162,32 +166,32 @@ export class FactStore {
     const src = def.source ? this.sources[def.source] : undefined;
 
     if (!def.source) {
-      this.issues.error('fact-no-source', `Le chiffre « ${id} » n'a pas de source.`, {
+      this.issues.error('fact-no-source', `Fact "${id}" has no source.`, {
         ...at,
-        hint: 'Ajoute "source": "<id>" qui pointe vers une entrée de "sources". Un chiffre sans source ne peut pas être publié.',
+        hint: 'Add "source": "<id>" pointing to an entry of "sources". A figure without a source cannot be published.',
       });
     } else if (!src) {
-      this.issues.error('unknown-source', `Le chiffre « ${id} » cite la source « ${def.source} », qui n'existe pas dans "sources".`, at);
+      this.issues.error('unknown-source', `Fact "${id}" cites source "${def.source}", which is not in "sources".`, at);
     } else if (src.file || src.data != null) {
       if (!def.cell) {
-        this.issues.error('fact-no-cell', `Le chiffre « ${id} » vient d'un tableau (${src.file ?? 'données intégrées'}) mais n'indique pas sa cellule.`, {
+        this.issues.error('fact-no-cell', `Fact "${id}" comes from a table (${src.file ?? 'embedded data'}) but gives no cell.`, {
           ...at,
-          hint: 'Ajoute "cell": "B3" (ou "Feuil1!B3" pour un classeur Excel).',
+          hint: 'Add "cell": "B3" (or "Sheet1!B3" for an Excel workbook).',
         });
       } else {
         const cell = this.registry.cell(def.source, def.cell);
         if (cell.error) {
-          this.issues.error('source-cell', `Chiffre « ${id} » : ${cell.error}`, at);
+          this.issues.error('source-cell', `Fact "${id}": ${cell.error}`, at);
         } else if (cell.value == null) {
-          this.issues.error('not-a-number', `Chiffre « ${id} » : la cellule ${cell.address} contient « ${cell.raw} », pas un nombre.`, at);
+          this.issues.error('not-a-number', `Fact "${id}": cell ${cell.address} contains "${cell.raw}", not a number.`, at);
         } else {
           const value = cell.value * (def.scale ?? 1);
           fact.provenance = cell.address;
           fact.raw = cell.raw;
           if (typeof def.value === 'number' && !sameValue(def.value, value, def.decimals)) {
-            this.issues.error('value-mismatch', `Le chiffre « ${id} » vaut ${def.value} dans la spec mais ${value} dans ${cell.address}.`, {
+            this.issues.error('value-mismatch', `Fact "${id}" is ${def.value} in the spec but ${value} in ${cell.address}.`, {
               ...at,
-              hint: 'La cellule fait foi : retire "value" ou corrige la source.',
+              hint: 'The cell wins: remove "value" or fix the source.',
             });
           }
           fact.value = value;
@@ -195,35 +199,30 @@ export class FactStore {
       }
     } else {
       if (typeof def.value !== 'number') {
-        this.issues.error('fact-no-value', `Le chiffre « ${id} » n'a pas de "value" numérique.`, at);
+        this.issues.error('fact-no-value', `Fact "${id}" has no numeric "value".`, at);
       } else {
         fact.value = def.value;
       }
       fact.provenance = def.locator ?? null;
       if (!def.locator) {
-        this.issues.warn('fact-no-locator', `Le chiffre « ${id} » ne dit pas où le trouver dans « ${src.title ?? def.source} ».`, {
+        this.issues.warn('fact-no-locator', `Fact "${id}" does not say where to find it in "${src.title ?? def.source}".`, {
           ...at,
-          hint: 'Ajoute "locator": "p. 12, tableau 3" (ou graphique, paragraphe, citation exacte).',
+          hint: 'Add "locator": "p. 12, table 3" (or a chart, a paragraph, an exact quote).',
         });
       }
     }
-
-    fact.ok = typeof fact.value === 'number' && Number.isFinite(fact.value);
-    fact.display = formatValue(fact.value, {
-      locale: this.locale, decimals: def.decimals, unit: def.unit, prefix: def.prefix, sign: def.sign,
-    });
-    return fact;
+    return this.finish(fact, def);
   }
 
   /** A series read from cell ranges: { source, labels: "A2:A6" | [..], values: "B2:B6", unit, ... } */
   series(def, where) {
     if (!def || typeof def !== 'object' || !def.source || !def.values) {
-      this.issues.error('invalid-series', 'Une "series" attend { "source", "labels", "values" }.', where);
+      this.issues.error('invalid-series', 'A "series" needs { "source", "labels", "values" }.', where);
       return [];
     }
     const valueRefs = expandRange(def.values);
     if (!valueRefs) {
-      this.issues.error('invalid-series', `Plage de valeurs invalide « ${def.values} » (attendu par ex. B2:B6).`, where);
+      this.issues.error('invalid-series', `Invalid value range "${def.values}" (expected e.g. B2:B6).`, where);
       return [];
     }
     let labels;
@@ -232,7 +231,7 @@ export class FactStore {
     } else if (def.labels) {
       const refs = expandRange(def.labels);
       if (!refs) {
-        this.issues.error('invalid-series', `Plage de libellés invalide « ${def.labels} ».`, where);
+        this.issues.error('invalid-series', `Invalid label range "${def.labels}".`, where);
         return [];
       }
       labels = refs.map((r) => {
@@ -243,7 +242,7 @@ export class FactStore {
       labels = valueRefs.map(() => '');
     }
     if (labels.length !== valueRefs.length) {
-      this.issues.error('invalid-series', `La série a ${labels.length} libellés pour ${valueRefs.length} valeurs.`, where);
+      this.issues.error('invalid-series', `The series has ${labels.length} labels for ${valueRefs.length} values.`, where);
       return [];
     }
     return valueRefs.map((ref, i) => ({

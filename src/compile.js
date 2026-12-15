@@ -8,16 +8,20 @@ import { getFormat } from './formats.js';
 import { Issues } from './issues.js';
 import { SourceRegistry } from './sources.js';
 import { escapeHtml, findHardNumbers } from './text.js';
+import { resolveTypography } from './typography.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SPEC_KEYS = ['$schema', 'title', 'description', 'format', 'locale', 'brand', 'tone', 'footer', 'sources', 'facts', 'slides'];
+const SPEC_KEYS = ['$schema', 'title', 'description', 'format', 'locale', 'brand', 'typography', 'tone', 'footer', 'sources', 'facts', 'slides'];
 const SLIDE_KEYS = ['blocks', 'tone', 'valign', 'footer', 'notes'];
 const TONES = ['default', 'accent', 'dark'];
 const VALIGNS = ['auto', 'top', 'center', 'bottom', 'between'];
 
+// Words printed on the slides themselves follow the content's locale.
 const LABELS = {
-  fr: { source: 'Source', sources: 'Sources', colon: ' :' },
   en: { source: 'Source', sources: 'Sources', colon: ':' },
+  fr: { source: 'Source', sources: 'Sources', colon: ' :' },
+  de: { source: 'Quelle', sources: 'Quellen', colon: ':' },
+  es: { source: 'Fuente', sources: 'Fuentes', colon: ':' },
 };
 
 /**
@@ -27,7 +31,7 @@ const LABELS = {
 export async function loadSpec(input) {
   if (input && typeof input === 'object') {
     if (!input.spec || typeof input.spec !== 'object' || Array.isArray(input.spec)) {
-      throw new Error('La spec doit être un objet JSON.');
+      throw new Error('The spec must be a JSON object.');
     }
     return { spec: input.spec, file: null, baseDir: path.resolve(input.baseDir ?? process.cwd()) };
   }
@@ -36,7 +40,7 @@ export async function loadSpec(input) {
   try {
     spec = JSON.parse(await readFile(file, 'utf8'));
   } catch (err) {
-    throw new Error(`Spec illisible (${file}) : ${err.message}`);
+    throw new Error(`Cannot read the spec (${file}): ${err.message}`);
   }
   return { spec, file, baseDir: path.dirname(file) };
 }
@@ -44,9 +48,9 @@ export async function loadSpec(input) {
 function checkKeys(obj, allowed, where, issues, what) {
   for (const key of Object.keys(obj ?? {})) {
     if (!allowed.includes(key)) {
-      issues.warn('unknown-prop', `Propriété inconnue « ${key} » ${what} (ignorée).`, {
+      issues.warn('unknown-prop', `Unknown property "${key}" ${what} (ignored).`, {
         ...where,
-        hint: `Propriétés acceptées : ${allowed.join(', ')}.`,
+        hint: `Accepted properties: ${allowed.join(', ')}.`,
       });
     }
   }
@@ -56,16 +60,16 @@ function checkSources(spec, registry, issues) {
   for (const [id, src] of Object.entries(spec.sources ?? {})) {
     const at = { path: `sources.${id}` };
     if (!src || typeof src !== 'object') {
-      issues.error('invalid-source', `La source « ${id} » doit être un objet.`, at);
+      issues.error('invalid-source', `Source "${id}" must be an object.`, at);
       continue;
     }
-    if (!src.title) issues.warn('source-no-title', `La source « ${id} » n'a pas de "title" lisible par le lecteur.`, at);
+    if (!src.title) issues.warn('source-no-title', `Source "${id}" has no "title" for the reader.`, at);
     if (!src.file && !src.url && !src.document) {
       issues.warn('source-unverifiable', src.data
-        ? `La source « ${id} » contient ses données mais ne dit pas d'où elles viennent.`
-        : `La source « ${id} » n'a ni "file", ni "url", ni "document" : personne ne pourra la vérifier.`, {
+        ? `Source "${id}" carries its data but does not say where it comes from.`
+        : `Source "${id}" has no "file", "url" or "document": nobody can check it.`, {
         ...at,
-        hint: 'Ajoute l\'URL de la publication, ou "document": "Rapport annuel 2025, Acme" pour une source papier.',
+        hint: 'Add the URL of the publication, or "document": "Acme annual report 2025" for an offline source.',
       });
     }
     if (registry.loadErrors.has(id)) issues.error('source-unreadable', registry.loadErrors.get(id), at);
@@ -74,42 +78,52 @@ function checkSources(spec, registry, issues) {
 
 function validateProps(block, def, where, issues) {
   const allowed = [...COMMON_PROPS, ...Object.keys(def.props)];
-  checkKeys(block, allowed, where, issues, `dans le bloc ${def.type}`);
+  checkKeys(block, allowed, where, issues, `in block ${def.type}`);
   for (const [name, prop] of Object.entries(def.props)) {
     const value = block[name];
     if (value == null) {
       if (prop.required) {
-        issues.error('missing-prop', `Le bloc ${def.type} attend "${name}"${prop.desc ? ` (${prop.desc})` : ''}.`, where);
+        issues.error('missing-prop', `Block ${def.type} needs "${name}"${prop.desc ? ` (${prop.desc})` : ''}.`, where);
       }
       continue;
     }
     if (prop.type === 'enum' && !prop.values.includes(value)) {
-      issues.error('invalid-prop', `"${name}" vaut « ${value} » ; valeurs possibles : ${prop.values.join(', ')}.`, where);
+      issues.error('invalid-prop', `"${name}" is "${value}"; allowed values: ${prop.values.join(', ')}.`, where);
     }
     if (prop.type === 'array' && !Array.isArray(value)) {
-      issues.error('invalid-prop', `"${name}" doit être une liste.`, where);
+      issues.error('invalid-prop', `"${name}" must be a list.`, where);
     }
   }
 }
 
-/** Compile a spec into one HTML document (one <section> per slide) and collect static issues. */
+/**
+ * Compile a spec into one HTML document (one <section> per slide) and collect static issues.
+ * options.format and options.typography override the spec.
+ */
 export async function compile(input, options = {}) {
   const { spec, file, baseDir } = await loadSpec(input);
   const issues = new Issues();
-  checkKeys(spec, SPEC_KEYS, { path: '(racine)' }, issues, 'à la racine de la spec');
+  checkKeys(spec, SPEC_KEYS, { path: '(root)' }, issues, 'at the root of the spec');
 
-  const formatName = options.format ?? spec.format ?? 'linkedin-portrait';
   let format;
   try {
-    format = getFormat(formatName);
+    format = getFormat(options.format ?? spec.format ?? 'linkedin-portrait');
   } catch (err) {
     issues.error('unknown-format', err.message, { path: 'format' });
     format = getFormat('linkedin-portrait');
   }
-  const locale = spec.locale ?? 'fr-FR';
-  const lang = locale.slice(0, 2).toLowerCase();
-  const labels = LABELS[lang] ?? LABELS.en;
+  const locale = spec.locale ?? 'en-US';
+  const labels = LABELS[locale.slice(0, 2).toLowerCase()] ?? LABELS.en;
   const brand = await loadBrand(spec.brand, baseDir);
+  const typography = resolveTypography([
+    [brand.typography, { path: 'brand.typography' }],
+    [brand.fonts, { path: 'brand.fonts' }],
+    [spec.typography, { path: 'typography' }],
+    [options.typography, { path: '--typography' }],
+  ], {
+    customFamilies: Object.keys(brand.fontFiles ?? {}),
+    onError: (code, message, where) => issues.error(code, message, where),
+  });
   const registry = await new SourceRegistry(spec.sources, baseDir).load();
   checkSources(spec, registry, issues);
 
@@ -117,7 +131,7 @@ export async function compile(input, options = {}) {
   store.resolveDeclared();
 
   const slides = Array.isArray(spec.slides) ? spec.slides : [];
-  if (!slides.length) issues.error('no-slides', 'La spec ne contient aucune slide ("slides" vide ou absent).', { path: 'slides' });
+  if (!slides.length) issues.error('no-slides', 'The spec has no slides ("slides" is empty or missing).', { path: 'slides' });
 
   const logo = await logoDataUrl(brand);
   const footer = spec.footer ?? {};
@@ -126,19 +140,19 @@ export async function compile(input, options = {}) {
 
   slides.forEach((slide, s) => {
     const slideWhere = { slide: s + 1, path: `slides[${s}]` };
-    checkKeys(slide, SLIDE_KEYS, slideWhere, issues, 'dans la slide');
+    checkKeys(slide, SLIDE_KEYS, slideWhere, issues, 'in the slide');
     const tone = slide.tone ?? spec.tone ?? 'default';
     const valign = slide.valign ?? 'auto';
-    if (!TONES.includes(tone)) issues.error('invalid-prop', `"tone" vaut « ${tone} » ; valeurs possibles : ${TONES.join(', ')}.`, slideWhere);
-    if (!VALIGNS.includes(valign)) issues.error('invalid-prop', `"valign" vaut « ${valign} » ; valeurs possibles : ${VALIGNS.join(', ')}.`, slideWhere);
+    if (!TONES.includes(tone)) issues.error('invalid-prop', `"tone" is "${tone}"; allowed values: ${TONES.join(', ')}.`, slideWhere);
+    if (!VALIGNS.includes(valign)) issues.error('invalid-prop', `"valign" is "${valign}"; allowed values: ${VALIGNS.join(', ')}.`, slideWhere);
 
     const slideSources = new Set();
     const blocks = Array.isArray(slide.blocks) ? slide.blocks : [];
-    if (!blocks.length) issues.error('empty-slide', 'Cette slide n\'a aucun bloc.', slideWhere);
+    if (!blocks.length) issues.error('empty-slide', 'This slide has no blocks.', slideWhere);
     if (blocks.length > 4) {
-      issues.warn('too-many-blocks', `${blocks.length} blocs sur une slide : c'est trop dense.`, {
+      issues.warn('too-many-blocks', `${blocks.length} blocks on one slide: too dense.`, {
         ...slideWhere,
-        hint: 'Une idée par slide. Répartis le contenu sur plusieurs slides.',
+        hint: 'One idea per slide. Spread the content over several slides.',
       });
     }
 
@@ -146,9 +160,9 @@ export async function compile(input, options = {}) {
       const def = BLOCKS[block?.type];
       const where = { slide: s + 1, block: b + 1, type: block?.type, path: `slides[${s}].blocks[${b}]` };
       if (!def) {
-        issues.error('unknown-block', `Type de bloc inconnu « ${block?.type} ».`, {
+        issues.error('unknown-block', `Unknown block type "${block?.type}".`, {
           ...where,
-          hint: `Blocs disponibles : ${Object.keys(BLOCKS).join(', ')}.`,
+          hint: `Available blocks: ${Object.keys(BLOCKS).join(', ')}.`,
         });
         return '';
       }
@@ -158,7 +172,7 @@ export async function compile(input, options = {}) {
       try {
         inner = def.render(block, ctx);
       } catch (err) {
-        issues.error('render-failed', `Le bloc ${def.type} n'a pas pu être rendu : ${err.message}`, where);
+        issues.error('render-failed', `Block ${def.type} could not be rendered: ${err.message}`, where);
       }
       const align = block.align === 'center' ? ' ff-align-center' : '';
       return `<div class="ff-block ff-block--${def.type}${align}" data-block="${b + 1}" data-type="${def.type}">${inner}</div>`;
@@ -167,7 +181,7 @@ export async function compile(input, options = {}) {
     for (const id of slideSources) sourcesUsed.add(id);
     const names = [...new Set([...slideSources].map((id) => spec.sources?.[id]?.short ?? spec.sources?.[id]?.title ?? id))].map(escapeHtml);
     const sourcesLine = names.length
-      ? `<span class="ff-footer-label">${names.length > 1 ? labels.sources : labels.source}${labels.colon}</span> ${names.join(' ; ')}`
+      ? `<span class="ff-footer-label">${names.length > 1 ? labels.sources : labels.source}${labels.colon}</span> ${names.join('; ')}`
       : '';
     const meta = [
       logo ? `<img class="ff-logo" src="${logo}" alt="">` : '',
@@ -176,7 +190,7 @@ export async function compile(input, options = {}) {
     ].join('');
     const showFooter = slide.footer !== false && (sourcesLine || meta);
     if (slide.footer === false && names.length) {
-      issues.error('hidden-sources', 'Cette slide affiche des chiffres mais son pied de page (et donc ses sources) est masqué.', slideWhere);
+      issues.error('hidden-sources', 'This slide shows figures but its footer (and so its sources) is hidden.', slideWhere);
     }
 
     slidesHtml.push(
@@ -189,17 +203,17 @@ export async function compile(input, options = {}) {
   });
 
   for (const id of Object.keys(spec.facts ?? {})) {
-    if (!store.used.has(id)) issues.info('unused-fact', `Le chiffre « ${id} » est déclaré mais jamais affiché.`, { path: `facts.${id}` });
+    if (!store.used.has(id)) issues.info('unused-fact', `Fact "${id}" is declared but never shown.`, { path: `facts.${id}` });
   }
 
   const css = await readFile(path.join(HERE, 'styles.css'), 'utf8');
-  const title = spec.title ?? (file ? path.basename(file, '.json') : 'Infographie');
+  const title = spec.title ?? (file ? path.basename(file, '.json') : 'Infographic');
   const html = `<!DOCTYPE html>
-<html lang="${lang}">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(title)}</title>
-<style>${await brandCss(brand)}</style>
+<style>${await brandCss(brand, typography)}</style>
 <style>${css}</style>
 <style>@page{size:${format.width}px ${format.height}px;margin:0}</style>
 </head>
@@ -215,6 +229,7 @@ ${slidesHtml.join('\n')}
     title,
     format,
     locale,
+    typography,
     html,
     issues,
     sources: spec.sources ?? {},
@@ -262,8 +277,8 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
       if (numbers) {
         const hard = findHardNumbers(value);
         if (hard.length) {
-          ctx.warn('hard-number', `Chiffre saisi en dur, sans source : ${hard.map((h) => `« ${h} »`).join(', ')}.`,
-            'Déclare-le dans "facts" avec sa source et écris {{id}} dans le texte.');
+          ctx.warn('hard-number', `Number typed by hand, with no source: ${hard.map((h) => `"${h}"`).join(', ')}.`,
+            'Declare it in "facts" with its source and write {{id}} in the text.');
         }
       }
       return escapeHtml(value)
@@ -283,13 +298,13 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
       } else if (Array.isArray(props.items)) {
         items = props.items.map((item, i) => {
           if (!item?.fact) {
-            ctx.error('missing-prop', `items[${i}] n'a pas de "fact".`, 'Chaque élément est { "label": "…", "fact": "<id>" }.');
+            ctx.error('missing-prop', `items[${i}] has no "fact".`, 'Each item is { "label": "…", "fact": "<id>" }.');
             return { label: item?.label ?? '', fact: null };
           }
           return { label: item.label ?? '', fact: store.resolve(item.fact, where) };
         });
       } else {
-        ctx.error('missing-prop', 'Attendu "items" (liste de { label, fact }) ou "series" (plage de cellules).');
+        ctx.error('missing-prop', 'Expected "items" (a list of { label, fact }) or "series" (a range of cells).');
       }
       items = items.filter((it) => it.fact?.ok);
       items.forEach((it) => ctx.use(it.fact));
@@ -300,8 +315,8 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
     checkUnits(items) {
       const units = new Set(items.map((it) => it.fact.unit ?? ''));
       if (units.size > 1) {
-        ctx.error('mixed-units', `Ce graphique mélange plusieurs unités (${[...units].map((u) => u || 'sans unité').join(', ')}).`,
-          'Un graphique = une seule unité. Sépare les mesures en deux blocs.');
+        ctx.error('mixed-units', `This chart mixes several units (${[...units].map((u) => u || 'no unit').join(', ')}).`,
+          'One chart, one unit. Split the measures into two blocks.');
         return false;
       }
       return true;
