@@ -2,6 +2,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { launchBrowser } from './browser.js';
 import { compile } from './compile.js';
+import { scenesToPptx } from './export/pptx.js';
+import { extractScene } from './export/scene.js';
+import { fontFacesFor, sceneFamilies, sceneToSvg } from './export/svg.js';
 import { domChecks } from './lint/dom.js';
 
 export function slugify(text) {
@@ -79,7 +82,7 @@ async function renderPreviews(browser, compiled, maxSize) {
 export async function run(input, options = {}) {
   const {
     mode = 'render', out, format, force = false, staticOnly = false,
-    png = true, pdf = true, html = true, previews = false,
+    png = true, pdf = true, html = true, svg = false, pptx = false, previews = false,
   } = options;
   const compiled = await compile(input, { format, typography: options.typography });
   const { issues } = compiled;
@@ -118,6 +121,16 @@ export async function run(input, options = {}) {
         await slides.nth(i).screenshot({ path: file, animations: 'disabled' });
         result.files.push(file);
       }
+    }
+    if (svg || pptx) {
+      const scene = await page.evaluate(extractScene);
+      if (svg) {
+        for (const slide of scene) {
+          const file = path.join(outDir, scene.length > 1 ? `${name}-${String(slide.index).padStart(2, '0')}.svg` : `${name}.svg`);
+          await save(file, sceneToSvg(slide, { title: compiled.title, fontCss: fontFacesFor(compiled.html, sceneFamilies(slide)) }));
+        }
+      }
+      if (pptx) await save(path.join(outDir, `${name}.pptx`), await scenesToPptx(scene, { title: compiled.title }));
     }
     if (pdf) {
       await page.emulateMedia({ media: 'print' });

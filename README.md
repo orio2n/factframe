@@ -50,7 +50,19 @@ factframe formats              # export formats
 factframe mcp                  # start the MCP server (same as factframe-mcp)
 ```
 
-`render` options: `--out <dir>`, `--format <name>` and `--typography <name>` to adapt the same spec, `--png` / `--pdf` / `--html` to pick outputs, `--force` to export despite errors.
+`render` options: `--out <dir>`, `--format <name>` and `--typography <name>` to adapt the same spec, `--png` / `--pdf` / `--html` / `--svg` / `--pptx` to pick outputs, `--force` to export despite errors.
+
+### Editable exports
+
+`--svg` writes one SVG per slide and `--pptx` one PowerPoint deck. Both are drawn from the page as the browser laid it out, so they match the PNG; the text stays text and every bar, dot, line and donut segment is a separate shape you can recolor or move.
+
+```bash
+factframe render spec.json --pptx --svg
+```
+
+- **SVG** opens in Figma, Illustrator, Inkscape or a browser. Fonts are embedded for browsers; design tools use their own copy of the font.
+- **PowerPoint** also opens in Keynote and Google Slides. Lines break where they broke in the PNG (soft line breaks): delete them to let PowerPoint rewrap a paragraph. PowerPoint uses the fonts installed on the computer: install the typography's fonts (all free on Google Fonts) for an exact match; `factframe typography` lists them.
+- Figures in these files are no longer checked: edit the spec and render again rather than changing a number by hand.
 
 ## The spec in brief
 
@@ -142,7 +154,7 @@ The local MCP server (stdio) exposes four tools:
 | `get_guide` | Spec format, design rules, block catalogue, typography presets, formats. Claude reads it before its first spec. |
 | `get_template` | A complete starting spec (carousel, post, report) with its example data embedded, ready to adapt. |
 | `check_infographic` | Checks a spec without writing anything. On request, returns an image of each slide. |
-| `render_infographic` | Checks, then exports (PNG, PDF, HTML, source notes). Returns the file paths and a preview of each slide, so Claude looks at its work before delivering it. |
+| `render_infographic` | Checks, then exports (PNG, PDF, HTML, source notes; on request editable SVG and PowerPoint). Returns the file paths and a preview of each slide, so Claude looks at its work before delivering it. |
 
 The spec is passed either by path (`spec_path`) or directly as JSON (`spec`). In the latter case a source can carry its table (`"data": [["mode", "share"], ["Hybrid", 54]]`), so a client without file access, such as Claude Desktop, can send everything at once. Both check and render accept `format` and `typography` to try variants. The browser stays open between calls: after the first one, a check takes under a second.
 
@@ -188,7 +200,8 @@ Without MCP, the `skills/factframe` skill does the same job through the CLI.
 - [x] `init` command and templates (carousel, post, report)
 - [ ] Hosted MCP server (HTTP, authentication, files served for download) to use it from Claude or ChatGPT without installing anything
 - [ ] Maps, icon library, before/after and top-10 blocks
-- [ ] Editable export: clean SVG, PPTX, Figma
+- [x] Editable export: SVG and PowerPoint
+- [ ] Figma plugin
 - [ ] Excel named ranges and Google Sheets sources
 - [ ] Bridge to HyperFrames to animate an infographic
 

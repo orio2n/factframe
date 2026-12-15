@@ -30,7 +30,7 @@ export const text = {
     const cls = `ff-text ff-text--${p.size ?? 'm'}${p.muted ? ' is-muted' : ''}`;
     return (p.text ? `<p class="${cls}">${ctx.text(p.text)}</p>` : '')
       + (Array.isArray(p.items)
-        ? `<ul class="ff-list ${cls}">${p.items.map((it) => `<li>${ctx.text(it)}</li>`).join('')}</ul>`
+        ? `<ul class="ff-list ${cls}">${p.items.map((it) => `<li><i class="ff-bullet"></i>${ctx.text(it)}</li>`).join('')}</ul>`
         : '');
   },
 };
@@ -98,8 +98,8 @@ export const timeline = {
     const items = Array.isArray(p.items) ? p.items : [];
     if (items.length > 7) ctx.warn('too-many-items', `${items.length} milestones: past 7, the timeline becomes unreadable.`, 'Keep the milestones that carry the message.');
     const longest = Math.max(3, ...items.map((it) => String(it.date ?? '').length));
-    return `<ol class="ff-timeline" style="--date-w:${(longest * 0.62 + 0.4).toFixed(2)}em">${items.map((it) => '<li class="ff-tl-item">'
-      + `<div class="ff-tl-date">${ctx.text(it.date, { numbers: false })}</div><div class="ff-tl-axis"></div><div>`
+    return `<ol class="ff-timeline" style="--date-w:${(longest * 0.62 + 0.4).toFixed(2)}em">${items.map((it, i) => '<li class="ff-tl-item">'
+      + `<div class="ff-tl-date">${ctx.text(it.date, { numbers: false })}</div><div class="ff-tl-axis">${i < items.length - 1 ? '<i class="ff-tl-line"></i>' : ''}<i class="ff-tl-dot"></i></div><div>`
       + `<div class="ff-tl-title">${ctx.text(it.title)}</div>`
       + (it.text ? `<div class="ff-tl-text">${ctx.text(it.text)}</div>` : '')
       + '</div></li>').join('')}</ol>`;

@@ -35,4 +35,4 @@ If `<root>/node_modules` does not exist, run `npm install` in `<root>` first. Re
 4. **Write the spec** (see reference.md), next to the data files. To start faster, copy a template (`init`, or `get_template` over MCP) and replace **all** of its example data, sources and texts: nothing from a template may reach the final infographic.
 5. **`lint`, then fix** until there are 0 errors. Deal with warnings too: each one points to a real defect.
 6. **`render`, then look at every PNG** with the image reading tool before delivering. The linter checks figures, overflow and contrast; it does not judge whether a slide is clear.
-7. **Deliver** the PNGs (or the PDF for a LinkedIn carousel) **and** the source notes `*.sources.md`.
+7. **Deliver** the PNGs (or the PDF for a LinkedIn carousel) **and** the source notes `*.sources.md`. If the user wants to edit the design themselves, add `--pptx` (PowerPoint, Keynote, Google Slides) or `--svg` (Figma, Illustrator): text stays text. Tell them to fix figures in the spec, not in those files.

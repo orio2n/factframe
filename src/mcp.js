@@ -186,14 +186,14 @@ export async function createServer() {
 
   server.registerTool('render_infographic', {
     title: 'Export an infographic',
-    description: 'Checks, then exports a factframe spec: one PNG per slide, a PDF (the format of a LinkedIn carousel), the HTML, and source notes tying every figure shown to its cell or page. Refuses to export while the linter finds errors. Returns the file paths and a preview of each slide.',
+    description: 'Checks, then exports a factframe spec: one PNG per slide, a PDF (the format of a LinkedIn carousel), the HTML, on request editable SVG and PowerPoint files, and source notes tying every figure shown to its cell or page. Refuses to export while the linter finds errors. Returns the file paths and a preview of each slide.',
     inputSchema: {
       ...specInput,
       out_dir: z.string().optional()
         .describe('Output folder. Default: out/ next to the spec, or ~/factframe/<title>/ for a spec passed inline.'),
       name: z.string().optional().describe('Base name of the exported files (default: derived from the title).'),
-      outputs: z.array(z.enum(['png', 'pdf', 'html'])).optional()
-        .describe('Outputs to produce (default: all). Source notes are always produced.'),
+      outputs: z.array(z.enum(['png', 'pdf', 'html', 'svg', 'pptx'])).optional()
+        .describe('Outputs to produce (default: png, pdf, html). "svg" (one per slide) and "pptx" are editable: text stays text. Source notes are always produced.'),
       force: z.boolean().optional()
         .describe('Export despite linter errors. Only when the user explicitly asks for it.'),
       previews: z.boolean().optional().describe('Return an image of each slide (default: yes).'),
@@ -213,12 +213,17 @@ export async function createServer() {
         png: outputs.has('png'),
         pdf: outputs.has('pdf'),
         html: outputs.has('html'),
+        svg: outputs.has('svg'),
+        pptx: outputs.has('pptx'),
         browser: await getBrowser(),
         previews: args.previews !== false,
       });
       const lines = [formatIssues(result.issues)];
       if (result.files.length) {
         lines.push('', 'Exported files:', ...result.files.map((f) => `- ${f}`));
+        if (outputs.has('svg') || outputs.has('pptx')) {
+          lines.push('', `Editable files use the fonts installed where they are opened: ${result.compiled.typography.families.join(', ')} (free on Google Fonts).`);
+        }
       } else {
         lines.push('', 'Export cancelled: errors block the export. Fix them (previews below), then try again.');
       }

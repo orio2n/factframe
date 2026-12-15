@@ -27,7 +27,9 @@ Options
   --name <name>        Base name of the exported files (default: from the title)
   --template <name>    init: template to start from (default: carousel)
   --title <text>       init: title of the new infographic
-  --png / --pdf / --html   Export only these outputs (default: all)
+  --png / --pdf / --html   Export only these outputs (default: these three)
+  --svg                One editable SVG per slide (text stays text)
+  --pptx               An editable PowerPoint deck (native shapes and text boxes)
   --force              render: export despite linter errors (not recommended);
                        init: overwrite existing files
   --static             lint without a browser: figures and sources only
@@ -47,6 +49,8 @@ async function main() {
       png: { type: 'boolean' },
       pdf: { type: 'boolean' },
       html: { type: 'boolean' },
+      svg: { type: 'boolean' },
+      pptx: { type: 'boolean' },
       force: { type: 'boolean' },
       static: { type: 'boolean' },
       json: { type: 'boolean' },
@@ -101,7 +105,7 @@ async function main() {
     return print(`Give the spec file: factframe ${command} <spec.json>`);
   }
 
-  const only = values.png || values.pdf || values.html;
+  const only = values.png || values.pdf || values.html || values.svg || values.pptx;
   const result = await run(specPath, {
     mode: command,
     out: values.out,
@@ -113,6 +117,8 @@ async function main() {
     png: only ? Boolean(values.png) : true,
     pdf: only ? Boolean(values.pdf) : true,
     html: only ? Boolean(values.html) : true,
+    svg: Boolean(values.svg),
+    pptx: Boolean(values.pptx),
   });
   process.exitCode = result.ok ? 0 : 1;
 
@@ -128,10 +134,17 @@ async function main() {
   ];
   if (result.files.length) {
     lines.push('', 'Exported files:', ...result.files.map((f) => `  ${rel(f)}`));
+    if (values.pptx || values.svg) lines.push('', fontNote(typography));
   } else if (command === 'render' && !result.ok) {
     lines.push('', 'Export cancelled: fix the errors above (or use --force to export anyway).');
   }
   return print(lines.join('\n'));
+}
+
+/** Editable exports use the fonts installed on the computer that opens them. */
+function fontNote(typography) {
+  return `Editable files use the fonts installed on the computer: install ${typography.families.join(', ')} `
+    + '(free on Google Fonts) for an exact match.';
 }
 
 main().catch((err) => {

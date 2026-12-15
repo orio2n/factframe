@@ -69,7 +69,8 @@ strong { font-weight: 700; }
 .ff-text.is-muted { color: var(--ff-muted); }
 .ff-list { list-style: none; display: flex; flex-direction: column; gap: .5em; }
 .ff-list li { position: relative; padding-left: 1.1em; }
-.ff-list li::before { content: ""; position: absolute; left: 0; top: .5em; width: .45em; height: .45em; border-radius: 50%; background: var(--ff-accent); }
+/* Decorations are real elements, not pseudo-elements, so the SVG and PowerPoint exports can redraw them. */
+.ff-bullet { position: absolute; left: 0; top: .5em; width: .45em; height: .45em; border-radius: 50%; background: var(--ff-accent); }
 .ff-callout { padding: 1em 1.1em; border-radius: var(--ff-radius); line-height: 1.38; }
 .ff-callout--accent { background: var(--ff-accent); color: var(--ff-on-accent); }
 .ff-callout--surface { background: var(--ff-surface); }
@@ -186,9 +187,8 @@ strong { font-weight: 700; }
 .ff-tl-item:last-child { padding-bottom: 0; }
 .ff-tl-date { text-align: right; font-family: var(--ff-font-numbers); font-weight: var(--ff-number-weight); font-variation-settings: var(--ff-number-variation); font-variant-numeric: lining-nums; line-height: 1.25; color: var(--ff-accent); }
 .ff-tl-axis { position: relative; }
-.ff-tl-axis::before { content: ""; position: absolute; left: 50%; top: .63em; bottom: -1.63em; width: .1em; transform: translateX(-50%); background: var(--ff-line); }
-.ff-tl-item:last-child .ff-tl-axis::before { display: none; }
-.ff-tl-axis::after { content: ""; position: absolute; left: 50%; top: .28em; width: .7em; height: .7em; border-radius: 50%; transform: translateX(-50%); background: var(--ff-accent); box-shadow: 0 0 0 .15em var(--ff-background); }
+.ff-tl-line { position: absolute; left: 50%; top: .63em; bottom: -1.63em; width: .1em; transform: translateX(-50%); background: var(--ff-line); }
+.ff-tl-dot { position: absolute; left: 50%; top: .28em; width: .7em; height: .7em; border-radius: 50%; transform: translateX(-50%); background: var(--ff-accent); box-shadow: 0 0 0 .15em var(--ff-background); }
 .ff-tl-title { font-weight: 700; line-height: 1.25; }
 .ff-tl-text { margin-top: .2em; font-size: .88em; line-height: 1.35; color: var(--ff-muted); }
 

@@ -147,6 +147,8 @@ Only use `--force` if the user explicitly asks for it.
 
 `linkedin-portrait` 1080×1350 (carousel; post the PDF as a document) · `square` 1080×1080 · `story` 1080×1920 · `slide-16x9` 1920×1080 · `a4-portrait` (PNG ≈ 290 dpi, vector PDF). The `--format` option adapts the same spec.
 
+Outputs: PNG, PDF and HTML by default; `--svg` (one editable SVG per slide) and `--pptx` (an editable PowerPoint deck) on request, or `outputs` over MCP. In the editable files, text stays text and lines break as in the PNG; they use the fonts installed where they are opened.
+
 ## Brand kit
 
 `"brand": "brand.json"` points to a file that replaces all or part of `brands/default.json`: `colors` (`background`, `surface`, `text`, `muted`, `line`, `accent`, `onAccent`, `track`, `dim`, `series`), `dark`, `typography` (a preset name or object, as above), `fontFiles`, `logo` (path relative to the brand file). Run `lint` again after any color change: it checks contrast.
