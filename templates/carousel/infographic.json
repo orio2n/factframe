@@ -1,0 +1,100 @@
+{
+  "title": "My carousel",
+  "description": "LinkedIn carousel in 6 slides: cover, key figure, breakdown, trend, comparison, method and sources. Replace the example data and texts.",
+  "format": "linkedin-portrait",
+  "locale": "en-US",
+  "typography": "startup",
+  "footer": { "left": "Your name · Your company" },
+
+  "sources": {
+    "results": {
+      "title": "Example data — replace with the exact title of your source",
+      "short": "Example data (replace)",
+      "document": "Example data shipped with the factframe template: replace it with yours",
+      "file": "data/results.csv"
+    },
+    "breakdown": {
+      "title": "Example data — replace with the exact title of your source",
+      "short": "Example data (replace)",
+      "document": "Example data shipped with the factframe template: replace it with yours",
+      "file": "data/breakdown.csv"
+    },
+    "trend": {
+      "title": "Example data — replace with the exact title of your source",
+      "short": "Example data (replace)",
+      "document": "Example data shipped with the factframe template: replace it with yours",
+      "file": "data/trend.csv"
+    }
+  },
+
+  "facts": {
+    "main_share": { "source": "results", "cell": "B2", "unit": "%", "label": "of the people surveyed: say what this figure measures" },
+    "group_a": { "source": "results", "cell": "B3", "unit": "%" },
+    "group_b": { "source": "results", "cell": "B4", "unit": "%" },
+    "gap": { "formula": "group_a - group_b", "unit": "points" }
+  },
+
+  "slides": [
+    {
+      "tone": "accent",
+      "valign": "between",
+      "blocks": [
+        {
+          "type": "title",
+          "size": "xl",
+          "kicker": "Topic · year",
+          "title": "State your **main finding** in one sentence",
+          "subtitle": "Who was surveyed, when, and by whom."
+        },
+        { "type": "text", "size": "s", "text": "Every figure in this carousel is tied to its source: see the last slide." }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "The finding", "title": "A title that says what the figure means" },
+        { "type": "big-number", "fact": "main_share", "context": "One line of context: compared with what, since when." }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Breakdown", "title": "Category A leads the way" },
+        {
+          "type": "bar-chart",
+          "title": "What is measured, among whom, in %",
+          "series": { "source": "breakdown", "labels": "A2:A6", "values": "B2:B6", "unit": "%" },
+          "highlight": "Category A"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Trend", "title": "Say how the figure has changed" },
+        {
+          "type": "line-chart",
+          "title": "What is measured, among whom, in %",
+          "series": { "source": "trend", "labels": "A2:A7", "values": "B2:B7", "unit": "%" }
+        }
+      ]
+    },
+    {
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "Two views", "title": "Group A and group B do not see it the same way" },
+        {
+          "type": "comparison",
+          "left": { "title": "Group A", "fact": "group_a", "text": "what this share of group A says" },
+          "right": { "title": "Group B", "fact": "group_b", "text": "what this share of group B says" },
+          "highlight": "left"
+        },
+        { "type": "callout", "label": "Key takeaway", "text": "The two groups are {{gap}} apart: say why it matters." }
+      ]
+    },
+    {
+      "tone": "dark",
+      "blocks": [
+        { "type": "title", "size": "m", "title": "Method and sources" },
+        { "type": "text", "size": "s", "text": "Describe the method: who was surveyed, how, when, and the sample size." },
+        { "type": "sources" }
+      ]
+    }
+  ]
+}

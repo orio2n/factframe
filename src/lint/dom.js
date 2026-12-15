@@ -126,7 +126,31 @@ export function domChecks({ minFontPx, maxWords }) {
       });
     }
 
-    // 4. Density: too many words on one slide (the list of sources does not count).
+    // 4. Chart labels drawn over each other (e.g. two line ends at the same height).
+    for (const b of blocks) {
+      const labels = [...b.querySelectorAll('[data-label]')].map((el) => ({ el, r: el.getBoundingClientRect() }));
+      let pair = null;
+      for (let i = 0; i < labels.length && !pair; i += 1) {
+        for (let j = i + 1; j < labels.length; j += 1) {
+          const [a, c] = [labels[i].r, labels[j].r];
+          const w = Math.min(a.right, c.right) - Math.max(a.left, c.left);
+          const h = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
+          if (w > 1 && h > 1) {
+            pair = [labels[i].el, labels[j].el];
+            break;
+          }
+        }
+      }
+      if (pair) {
+        issues.push({
+          level: 'warning', code: 'label-overlap', slide: s, ...blockOf(b),
+          message: `Labels overlap: "${pair[0].textContent.trim()}" and "${pair[1].textContent.trim()}".`,
+          hint: 'Print fewer values ("show": "last"), shorten the labels or make the chart taller ("height": "l").',
+        });
+      }
+    }
+
+    // 5. Density: too many words on one slide (the list of sources does not count).
     const words = [...content.querySelectorAll(':scope > .ff-block:not(.ff-block--sources)')]
       .reduce((n, b) => n + b.innerText.split(/\s+/).filter(Boolean).length, 0);
     if (words > maxWords) {

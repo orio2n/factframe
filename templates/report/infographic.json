@@ -1,0 +1,89 @@
+{
+  "title": "My report",
+  "description": "Two-page printable A4 summary: key figures, trend, breakdown, method and sources. Replace the example data and texts.",
+  "format": "a4-portrait",
+  "locale": "en-US",
+  "typography": "institutional",
+  "footer": { "left": "Your organization · Report title" },
+
+  "sources": {
+    "summary": {
+      "title": "Example data — replace with the exact title of your source",
+      "short": "Example data (replace)",
+      "document": "Example data shipped with the factframe template: replace it with yours",
+      "file": "data/summary.csv"
+    },
+    "trend": {
+      "title": "Example data — replace with the exact title of your source",
+      "short": "Example data (replace)",
+      "document": "Example data shipped with the factframe template: replace it with yours",
+      "file": "data/trend.csv"
+    },
+    "breakdown": {
+      "title": "Example data — replace with the exact title of your source",
+      "short": "Example data (replace)",
+      "document": "Example data shipped with the factframe template: replace it with yours",
+      "file": "data/breakdown.csv"
+    }
+  },
+
+  "facts": {
+    "respondents": { "source": "summary", "cell": "B2", "label": "people surveyed" },
+    "satisfaction": { "source": "summary", "cell": "B3", "unit": "%", "label": "say they are satisfied" },
+    "budget": { "source": "summary", "cell": "B4", "unit": "k€", "decimals": 1, "label": "average yearly budget" },
+    "share_2025": { "source": "trend", "cell": "B7", "unit": "%" }
+  },
+
+  "slides": [
+    {
+      "valign": "top",
+      "blocks": [
+        {
+          "type": "title",
+          "size": "l",
+          "kicker": "Report · year",
+          "title": "State the main finding of the report in one sentence",
+          "subtitle": "Who was surveyed, when, by whom, and why it matters."
+        },
+        {
+          "type": "stat-grid",
+          "items": [
+            { "fact": "respondents" },
+            { "fact": "satisfaction" },
+            { "fact": "budget" }
+          ]
+        },
+        {
+          "type": "line-chart",
+          "title": "What is measured, among whom, in %",
+          "series": { "source": "trend", "labels": "A2:A7", "values": "B2:B7", "unit": "%" },
+          "show": "all"
+        },
+        { "type": "callout", "label": "Key takeaway", "text": "Reached {{share_2025}} this year: say what it means for the reader." }
+      ]
+    },
+    {
+      "valign": "top",
+      "blocks": [
+        { "type": "title", "size": "m", "kicker": "In detail", "title": "Category A comes first" },
+        {
+          "type": "bar-chart",
+          "title": "What is measured, among whom, in %",
+          "series": { "source": "breakdown", "labels": "A2:A6", "values": "B2:B6", "unit": "%" },
+          "sort": "desc",
+          "highlight": "Category A"
+        },
+        {
+          "type": "text",
+          "size": "s",
+          "items": [
+            "**Method:** who was surveyed, how and when.",
+            "**Sample:** the number of people surveyed and how they were chosen.",
+            "**Limits:** what these figures do not say."
+          ]
+        },
+        { "type": "sources" }
+      ]
+    }
+  ]
+}

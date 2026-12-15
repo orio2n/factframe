@@ -3,8 +3,9 @@
   "description": "Shows the blocks the carousel example does not use, in the 16:9 slide format. Fictional data.",
   "format": "slide-16x9",
   "typography": "editorial",
-  "footer": { "left": "factframe · catalog" },
-
+  "footer": {
+    "left": "factframe · catalog"
+  },
   "sources": {
     "remote_days": {
       "title": "Acme Hybrid Work Survey 2026 — remote days wanted (fictional survey)",
@@ -20,49 +21,127 @@
       "title": "Fictional interview written for the example",
       "short": "Fictional interview",
       "document": "Quote invented to illustrate the quote block"
+    },
+    "trend": {
+      "title": "Acme Hybrid Work Survey 2019–2026 — work modes over time (fictional survey)",
+      "short": "Acme survey 2019–2026 (fictional data)",
+      "file": "../hybrid-work-survey/data/trend.csv"
     }
   },
-
   "facts": {
-    "balance_employees": { "source": "perception", "cell": "B3", "unit": "%" },
-    "balance_managers": { "source": "perception", "cell": "C3", "unit": "%" },
-    "isolation_managers": { "source": "perception", "cell": "C4", "unit": "%" }
+    "balance_employees": {
+      "source": "perception",
+      "cell": "B3",
+      "unit": "%"
+    },
+    "balance_managers": {
+      "source": "perception",
+      "cell": "C3",
+      "unit": "%"
+    },
+    "isolation_managers": {
+      "source": "perception",
+      "cell": "C4",
+      "unit": "%"
+    }
   },
-
   "slides": [
     {
       "blocks": [
-        { "type": "title", "size": "m", "kicker": "bar-chart · inline", "title": "In 16:9, labels move to the left of the bars" },
+        {
+          "type": "title",
+          "size": "m",
+          "kicker": "bar-chart · inline",
+          "title": "In 16:9, labels move to the left of the bars"
+        },
         {
           "type": "bar-chart",
           "title": "Remote days wanted per week, % of respondents",
-          "series": { "source": "remote_days", "labels": "A2:A6", "values": "B2:B6", "unit": "%" },
+          "series": {
+            "source": "remote_days",
+            "labels": "A2:A6",
+            "values": "B2:B6",
+            "unit": "%"
+          },
           "sort": "desc"
         }
       ]
     },
     {
       "blocks": [
-        { "type": "title", "size": "m", "kicker": "stat-grid · 3 columns", "title": "Three figures, three columns" },
+        {
+          "type": "title",
+          "size": "m",
+          "kicker": "line-chart · show all · area",
+          "title": "One line, every value printed"
+        },
+        {
+          "type": "line-chart",
+          "title": "Respondents working hybrid, %",
+          "series": {
+            "source": "trend",
+            "labels": "A2:A9",
+            "values": "B2:B9",
+            "unit": "%"
+          },
+          "show": "all",
+          "area": true
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "type": "title",
+          "size": "m",
+          "kicker": "stat-grid · 3 columns",
+          "title": "Three figures, three columns"
+        },
         {
           "type": "stat-grid",
           "items": [
-            { "fact": "balance_employees", "label": "of employees report a better work-life balance" },
-            { "fact": "balance_managers", "label": "of managers say the same" },
-            { "fact": "isolation_managers", "label": "of managers say they feel isolated" }
+            {
+              "fact": "balance_employees",
+              "label": "of employees report a better work-life balance"
+            },
+            {
+              "fact": "balance_managers",
+              "label": "of managers say the same"
+            },
+            {
+              "fact": "isolation_managers",
+              "label": "of managers say they feel isolated"
+            }
           ]
         }
       ]
     },
     {
       "blocks": [
-        { "type": "title", "size": "m", "kicker": "timeline", "title": "A timeline to tell how things changed" },
+        {
+          "type": "title",
+          "size": "m",
+          "kicker": "timeline",
+          "title": "A timeline to tell how things changed"
+        },
         {
           "type": "timeline",
           "items": [
-            { "date": "2020", "title": "Remote work by necessity", "text": "Working from home becomes the rule overnight." },
-            { "date": "2022", "title": "First agreements", "text": "Companies set out team rules." },
-            { "date": "2026", "title": "Hybrid settles in", "text": "The debate moves from attendance to cohesion." }
+            {
+              "date": "2020",
+              "title": "Remote work by necessity",
+              "text": "Working from home becomes the rule overnight."
+            },
+            {
+              "date": "2022",
+              "title": "First agreements",
+              "text": "Companies set out team rules."
+            },
+            {
+              "date": "2026",
+              "title": "Hybrid settles in",
+              "text": "The debate moves from attendance to cohesion."
+            }
           ]
         }
       ]
@@ -70,7 +149,12 @@
     {
       "tone": "dark",
       "blocks": [
-        { "type": "title", "size": "m", "kicker": "quote", "title": "A quote, tied to its source" },
+        {
+          "type": "title",
+          "size": "m",
+          "kicker": "quote",
+          "title": "A quote, tied to its source"
+        },
         {
           "type": "quote",
           "text": "We gained focus, but we lost the hallway conversations that used to move projects forward.",

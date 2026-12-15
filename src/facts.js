@@ -109,6 +109,7 @@ export class FactStore {
 
   finish(fact, def) {
     fact.ok = typeof fact.value === 'number' && Number.isFinite(fact.value);
+    fact.prefix = def.prefix;
     fact.display = formatValue(fact.value, {
       locale: this.locale, decimals: def.decimals, unit: def.unit, prefix: def.prefix, sign: def.sign,
     });

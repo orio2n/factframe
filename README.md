@@ -8,7 +8,7 @@ It is the still-image counterpart of HyperFrames: built so that an agent such as
 
 | | | |
 |---|---|---|
-| ![Cover](docs/example-01.png) | ![Donut](docs/example-03.png) | ![Comparison](docs/example-05.png) |
+| ![Cover](docs/example-cover.png) | ![Line chart](docs/example-line.png) | ![Comparison](docs/example-comparison.png) |
 
 *Slides from the example carousel (`examples/hybrid-work-survey`). Fictional data.*
 
@@ -26,6 +26,13 @@ npm install
 node bin/factframe.js render examples/hybrid-work-survey/infographic.json
 ```
 
+To start your own, copy a template, replace its example data and texts, then render:
+
+```bash
+node bin/factframe.js init my-carousel --template carousel
+node bin/factframe.js render my-carousel/infographic.json
+```
+
 The files land in `examples/hybrid-work-survey/out/`: one PNG per slide, a PDF (the format LinkedIn expects for a carousel), the HTML, and **source notes** listing every figure shown with its exact value and its cell.
 
 Rendering uses Chromium: Playwright's own if installed, otherwise Chrome or Edge. Failing that: `npx playwright install chromium`.
@@ -33,10 +40,12 @@ Rendering uses Chromium: Playwright's own if installed, otherwise Chrome or Edge
 ## Commands
 
 ```bash
+factframe init <folder>        # start from a template (--template carousel | post | report)
 factframe render <spec.json>   # check, then export (PNG, PDF, HTML, source notes)
 factframe lint <spec.json>     # check only; --json for agents, --static without a browser
 factframe blocks               # block catalogue and properties
 factframe typography           # typography presets and bundled fonts
+factframe templates            # templates available to init
 factframe formats              # export formats
 factframe mcp                  # start the MCP server (same as factframe-mcp)
 ```
@@ -76,7 +85,7 @@ The full format reference, the design rules and the linter fix table are in [the
 
 ## Blocks
 
-`title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources`
+`title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `line-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources`
 
 ## Typography
 
@@ -111,6 +120,8 @@ Set `"typography": "<preset>"` in the spec or the brand kit, or adjust a preset 
 | Unknown typography preset or font | error |
 | Figure hard-coded in a text, figure without a location in its source | warning |
 | Rounding that does not add up, text too small for mobile, slide too dense | warning |
+| Chart labels drawn over each other, value axis not starting at zero | warning |
+| Example data from a template still in the spec | warning |
 
 ## Formats
 
@@ -124,11 +135,12 @@ Set `"typography": "<preset>"` in the spec or the brand kit, or adjust a preset 
 
 ## Using it with Claude: the MCP server
 
-The local MCP server (stdio) exposes three tools:
+The local MCP server (stdio) exposes four tools:
 
 | Tool | Role |
 |---|---|
 | `get_guide` | Spec format, design rules, block catalogue, typography presets, formats. Claude reads it before its first spec. |
+| `get_template` | A complete starting spec (carousel, post, report) with its example data embedded, ready to adapt. |
 | `check_infographic` | Checks a spec without writing anything. On request, returns an image of each slide. |
 | `render_infographic` | Checks, then exports (PNG, PDF, HTML, source notes). Returns the file paths and a preview of each slide, so Claude looks at its work before delivering it. |
 
@@ -172,10 +184,11 @@ Without MCP, the `skills/factframe` skill does the same job through the CLI.
 
 - [x] Local MCP server (stdio)
 - [x] Bundled fonts and typography presets
+- [x] Line charts
+- [x] `init` command and templates (carousel, post, report)
 - [ ] Hosted MCP server (HTTP, authentication, files served for download) to use it from Claude or ChatGPT without installing anything
-- [ ] Line charts, maps, icon library, before/after and top-10 blocks
+- [ ] Maps, icon library, before/after and top-10 blocks
 - [ ] Editable export: clean SVG, PPTX, Figma
-- [ ] `init` command and carousel templates
 - [ ] Excel named ranges and Google Sheets sources
 - [ ] Bridge to HyperFrames to animate an infographic
 

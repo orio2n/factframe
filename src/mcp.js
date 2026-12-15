@@ -7,15 +7,16 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { launchBrowser } from './browser.js';
 import { FORMATS } from './formats.js';
+import { listTemplates, templateSpec } from './init.js';
 import { run, slugify } from './pipeline.js';
-import { formatBlocks, formatFormats, formatIssues, formatTypography } from './report.js';
+import { formatBlocks, formatFormats, formatIssues, formatTemplates, formatTypography } from './report.js';
 import { TYPOGRAPHY } from './typography.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8'));
 
 const INSTRUCTIONS = `factframe makes infographics and carousels (LinkedIn, Instagram, story, 16:9 slide, A4) in which every figure is tied to its source and checked before the PNG and PDF export.
-Method: call get_guide before writing your first spec. Write the spec, call check_infographic and fix until there are 0 errors, then call render_infographic and look at the previews before delivering.
+Method: call get_guide before writing your first spec, and get_template for a starting point. Write the spec, call check_infographic and fix until there are 0 errors, then call render_infographic and look at the previews before delivering.
 Never invent a figure, a source, a URL or a location: without a source, ask the user for it or drop the figure.`;
 
 const MCP_WORKFLOW = `# factframe — guide for the MCP server
@@ -25,6 +26,7 @@ You pass the spec to the tools in one of two ways:
 - **spec**: the JSON object itself. "file" sources resolve from **base_dir**. Without access to the user's files, put the tables in the spec with "data" (see below) and say where the data comes from with "url" or "document".
 
 Working loop:
+0. Optionally, **get_template** returns a complete starting spec (carousel, post, report) with its data embedded: replace the data, the sources and the texts.
 1. **check_infographic**: checks everything (figures, sources, overflow, contrast) without writing anything. With "previews": true it also returns an image of each slide.
 2. Fix every error and every warning, then check again.
 3. **render_infographic**: exports the PNGs, the PDF, the HTML and the source notes, then returns a preview of each slide. Look at them: the linter cannot judge whether a slide is clear.
@@ -86,7 +88,7 @@ const specInput = {
     .describe('Overrides the spec\'s typography preset (fonts and type settings).'),
 };
 
-export function createServer() {
+export async function createServer() {
   let browserPromise = null;
   const getBrowser = async () => {
     browserPromise ??= launchBrowser().catch((err) => {
@@ -109,8 +111,33 @@ export function createServer() {
     try {
       const reference = await readFile(path.join(ROOT, 'skills', 'factframe', 'reference.md'), 'utf8');
       const text = `${MCP_WORKFLOW}\n${reference}\n## Block catalogue\n\n\`\`\`\n${formatBlocks()}\n\`\`\`\n\n`
-        + `## Typography\n\n\`\`\`\n${formatTypography()}\n\`\`\`\n\n## Formats\n\n\`\`\`\n${formatFormats()}\n\`\`\`\n`;
+        + `## Typography\n\n\`\`\`\n${formatTypography()}\n\`\`\`\n\n## Formats\n\n\`\`\`\n${formatFormats()}\n\`\`\`\n\n`
+        + `## Templates (get_template)\n\n\`\`\`\n${formatTemplates(await listTemplates())}\n\`\`\`\n`;
       return { content: [{ type: 'text', text }] };
+    } catch (err) {
+      return failure(err);
+    }
+  });
+
+  const templateNames = (await listTemplates()).map((t) => t.name);
+  server.registerTool('get_template', {
+    title: 'Get a starting template',
+    description: 'Returns a complete factframe spec to start from, with its example data embedded in the sources ("data"), so it can be checked and rendered as is. Replace the data, the sources and the texts before delivering. Templates: '
+      + `${templateNames.join(', ')}.`,
+    inputSchema: {
+      template: z.enum(templateNames).describe('Template name.'),
+      title: z.string().optional().describe('Title of the new infographic.'),
+      format: z.enum(Object.keys(FORMATS)).optional().describe('Format, if different from the template\'s.'),
+      typography: z.enum(Object.keys(TYPOGRAPHY)).optional().describe('Typography preset, if different from the template\'s.'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const spec = await templateSpec(args.template, { title: args.title, format: args.format, typography: args.typography });
+      const list = formatTemplates(await listTemplates());
+      const text = `Template "${args.template}". Every value in it is example data: replace each source's "data" (or point "file" at the user's table), its title and its "url" or "document", then the texts.\n\n`
+        + `\`\`\`json\n${JSON.stringify(spec, null, 2)}\n\`\`\`\n\nOther templates:\n${list}`;
+      return { content: [{ type: 'text', text }], structuredContent: { template: args.template, spec } };
     } catch (err) {
       return failure(err);
     }
@@ -220,7 +247,7 @@ export function createServer() {
 }
 
 export async function startStdioServer() {
-  const { server, close } = createServer();
+  const { server, close } = await createServer();
   let closing = false;
   const shutdown = async () => {
     if (closing) return;

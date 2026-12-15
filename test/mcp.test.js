@@ -44,7 +44,7 @@ test('factframe MCP server', async (t) => {
 
   await t.test('lists its tools and instructions', async () => {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['check_infographic', 'get_guide', 'render_infographic']);
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['check_infographic', 'get_guide', 'get_template', 'render_infographic']);
     assert.match(client.getInstructions() ?? '', /get_guide/);
     const render = tools.find((tool) => tool.name === 'render_infographic');
     assert.ok(render.inputSchema.properties.spec && render.inputSchema.properties.spec_path);
@@ -56,8 +56,19 @@ test('factframe MCP server', async (t) => {
     const text = res.content[0].text;
     assert.match(text, /Spec format/);
     assert.match(text, /Typography presets/);
+    assert.match(text, /line-chart/);
+    assert.match(text, /Templates \(get_template\)/);
     assert.match(text, /bar-chart/);
     assert.match(text, /linkedin-portrait/);
+  });
+
+  await t.test('get_template returns a spec that checks clean', { skip: NO_BROWSER }, async () => {
+    const res = await client.callTool({ name: 'get_template', arguments: { template: 'post', format: 'square' } });
+    const { spec } = res.structuredContent;
+    assert.ok(spec.sources.study.data);
+    const check = await client.callTool({ name: 'check_infographic', arguments: { spec } });
+    assert.equal(check.structuredContent.ok, true, check.content[0].text);
+    assert.deepEqual(check.structuredContent.issues.map((i) => i.code), ['template-data']);
   });
 
   await t.test('without a spec, the tool answers with a readable error', async () => {
@@ -96,11 +107,11 @@ test('factframe MCP server', async (t) => {
     const { ok, files } = res.structuredContent;
     assert.equal(ok, true);
     assert.ok(files.some((f) => f.endsWith('.pdf')));
-    assert.equal(files.filter((f) => f.endsWith('.png')).length, 8);
+    assert.equal(files.filter((f) => f.endsWith('.png')).length, 9);
     const note = await readFile(files.find((f) => f.endsWith('.sources.md')), 'utf8');
     assert.match(note, /modes\.csv › B2/);
     const images = res.content.filter((c) => c.type === 'image');
-    assert.equal(images.length, 8);
+    assert.equal(images.length, 9);
     assert.equal(images[0].mimeType, 'image/png');
   });
 

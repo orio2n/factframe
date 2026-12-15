@@ -15,6 +15,8 @@ const SPEC_KEYS = ['$schema', 'title', 'description', 'format', 'locale', 'brand
 const SLIDE_KEYS = ['blocks', 'tone', 'valign', 'footer', 'notes'];
 const TONES = ['default', 'accent', 'dark'];
 const VALIGNS = ['auto', 'top', 'center', 'bottom', 'between'];
+// Templates mark their example sources with this phrase in "document" (see templates/).
+const TEMPLATE_MARK = 'shipped with the factframe template';
 
 // Words printed on the slides themselves follow the content's locale.
 const LABELS = {
@@ -64,6 +66,12 @@ function checkSources(spec, registry, issues) {
       continue;
     }
     if (!src.title) issues.warn('source-no-title', `Source "${id}" has no "title" for the reader.`, at);
+    if (String(src.document ?? '').includes(TEMPLATE_MARK)) {
+      issues.warn('template-data', `Source "${id}" still holds the template's example data: its figures are not real.`, {
+        ...at,
+        hint: 'Replace the data, the title and the "document" of this source with your own before publishing.',
+      });
+    }
     if (!src.file && !src.url && !src.document) {
       issues.warn('source-unverifiable', src.data
         ? `Source "${id}" carries its data but does not say where it comes from.`

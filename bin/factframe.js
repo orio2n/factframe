@@ -3,18 +3,21 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { describeBlocks } from '../src/blocks/index.js';
 import { FORMATS } from '../src/formats.js';
+import { initProject, listTemplates } from '../src/init.js';
 import { run } from '../src/pipeline.js';
-import { formatBlocks, formatFormats, formatIssues, formatTypography } from '../src/report.js';
+import { formatBlocks, formatFormats, formatIssues, formatTemplates, formatTypography } from '../src/report.js';
 import { FONT_FAMILIES, TYPOGRAPHY } from '../src/typography.js';
 
 const HELP = `factframe — sourced infographics, checked, exported to PNG and PDF
 
 Usage
+  factframe init <folder> [options]        Start a new infographic from a template
   factframe render <spec.json> [options]   Check, then export (PNG + PDF + HTML + source notes)
   factframe lint <spec.json> [options]     Check only (figures, sources, overflow, contrast)
   factframe blocks [--json]                Block catalogue and properties
   factframe formats [--json]               Export formats
   factframe typography [--json]            Typography presets and bundled fonts
+  factframe templates [--json]             Templates available to init
   factframe mcp                            Start the MCP server (stdio) for Claude and other clients
 
 Options
@@ -22,8 +25,11 @@ Options
   --format <name>      Override the spec's format (see "factframe formats")
   --typography <name>  Override the spec's typography (see "factframe typography")
   --name <name>        Base name of the exported files (default: from the title)
+  --template <name>    init: template to start from (default: carousel)
+  --title <text>       init: title of the new infographic
   --png / --pdf / --html   Export only these outputs (default: all)
-  --force              Export despite linter errors (not recommended)
+  --force              render: export despite linter errors (not recommended);
+                       init: overwrite existing files
   --static             lint without a browser: figures and sources only
   --json               JSON output (for agents)
 `;
@@ -36,6 +42,8 @@ async function main() {
       format: { type: 'string' },
       typography: { type: 'string' },
       name: { type: 'string' },
+      template: { type: 'string' },
+      title: { type: 'string' },
       png: { type: 'boolean' },
       pdf: { type: 'boolean' },
       html: { type: 'boolean' },
@@ -52,6 +60,32 @@ async function main() {
   if (command === 'blocks') return print(values.json ? describeBlocks() : formatBlocks());
   if (command === 'formats') return print(values.json ? FORMATS : formatFormats());
   if (command === 'typography') return print(values.json ? { presets: TYPOGRAPHY, fonts: FONT_FAMILIES } : formatTypography());
+  if (command === 'templates') {
+    const templates = await listTemplates();
+    return print(values.json ? templates : formatTemplates(templates));
+  }
+
+  if (command === 'init') {
+    if (!specPath) {
+      process.exitCode = 2;
+      return print('Give the folder to create: factframe init <folder> [--template carousel]');
+    }
+    const files = await initProject(specPath, {
+      template: values.template, title: values.title, format: values.format, typography: values.typography, force: values.force,
+    });
+    const rel = (f) => path.relative(process.cwd(), f) || f;
+    const spec = rel(files.find((f) => path.basename(f) === 'infographic.json'));
+    if (values.json) return print({ ok: true, files });
+    return print([
+      `Created ${rel(path.resolve(specPath))} from the "${values.template ?? 'carousel'}" template:`,
+      ...files.map((f) => `  ${rel(f)}`),
+      '',
+      'Next:',
+      `  1. Put your data in ${rel(path.join(path.resolve(specPath), 'data'))}, then fix the sources and texts in ${spec}.`,
+      `  2. factframe lint ${spec}`,
+      `  3. factframe render ${spec}`,
+    ].join('\n'));
+  }
 
   if (command === 'mcp') {
     const { startStdioServer } = await import('../src/mcp.js');

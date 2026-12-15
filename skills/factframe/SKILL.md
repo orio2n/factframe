@@ -13,11 +13,12 @@ The golden rule: **no figure appears without a source.** If a figure has no sour
 
 ## Running the tool
 
-If the `factframe` MCP tools are available (`get_guide`, `check_infographic`, `render_infographic`), use them: they return a preview of each slide directly. Otherwise, use the CLI.
+If the `factframe` MCP tools are available (`get_guide`, `get_template`, `check_infographic`, `render_infographic`), use them: they return a preview of each slide directly. Otherwise, use the CLI.
 
 The CLI sits two folders above this skill: `<root>/bin/factframe.js`, where `<root>` is the folder that contains `skills/`.
 
 ```bash
+node <root>/bin/factframe.js init my-carousel --template carousel   # start from a template (carousel, post, report)
 node <root>/bin/factframe.js blocks            # block catalogue and properties
 node <root>/bin/factframe.js typography        # typography presets and bundled fonts
 node <root>/bin/factframe.js lint spec.json     # check (add --json for structured output)
@@ -31,7 +32,7 @@ If `<root>/node_modules` does not exist, run `npm install` in `<root>` first. Re
 1. **Gather the data.** A file provided (CSV, XLSX): cite its cells. A publication or a web page: copy the value and say where it is. A computed figure (gap, change, total): write its formula, do not compute it yourself.
 2. **Write the message before the form.** One sentence per slide: what the reader must remember. It becomes the title.
 3. **Pick a typography preset** that fits the audience (see reference.md), unless the brand kit already sets one.
-4. **Write the spec** (see reference.md), next to the data files.
+4. **Write the spec** (see reference.md), next to the data files. To start faster, copy a template (`init`, or `get_template` over MCP) and replace **all** of its example data, sources and texts: nothing from a template may reach the final infographic.
 5. **`lint`, then fix** until there are 0 errors. Deal with warnings too: each one points to a real defect.
 6. **`render`, then look at every PNG** with the image reading tool before delivering. The linter checks figures, overflow and contrast; it does not judge whether a slide is clear.
 7. **Deliver** the PNGs (or the PDF for a LinkedIn carousel) **and** the source notes `*.sources.md`.

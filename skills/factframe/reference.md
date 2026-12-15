@@ -41,7 +41,19 @@ A source can also carry its table in `data`: a list of rows (`[["mode", "share"]
 
 **In texts**, a figure is written `{{id}}` and `**word**` emphasizes. Never type a statistic by hand: the linter flags it (`hard-number`). Years and small counts ("3 levers") are fine.
 
-**Series.** `bar-chart` and `donut` can read a whole range: `"series": { "source": "survey", "labels": "A2:A6", "values": "B2:B6", "unit": "%" }`.
+**Series.** `bar-chart`, `line-chart` and `donut` can read a whole range: `"series": { "source": "survey", "labels": "A2:A6", "values": "B2:B6", "unit": "%" }`.
+
+**Several lines.** `line-chart` takes 2 to 4 named lines covering the same periods:
+
+```json
+{ "type": "line-chart", "title": "Respondents by work mode, %", "highlight": "Hybrid",
+  "lines": [
+    { "name": "Hybrid",  "series": { "source": "trend", "labels": "A2:A9", "values": "B2:B9", "unit": "%" } },
+    { "name": "On site", "series": { "source": "trend", "labels": "A2:A9", "values": "C2:C9", "unit": "%" } }
+  ] }
+```
+
+Each line is named and valued at its end (no legend). `show` picks the values printed: `ends` (first and last, the default for one line), `last` (the default for several), `all` (up to 12 points) or `none`. When the periods are numbers (years), they are spaced in proportion, so a gap in the years shows.
 
 **Slides.** `tone`: `default`, `accent` (cover) or `dark` (closing). `valign`: `auto` by default (title at the top, the rest centered), `top`, `center`, `bottom`, `between`. The footer (the slide's sources, author, page number) is automatic.
 
@@ -55,7 +67,8 @@ Run `factframe blocks` for the exact properties.
 | A share of a population ("54 out of 100") | `pictogram` |
 | The parts of a whole (2 to 6, adding up to 100%) | `donut` |
 | Quantities compared across categories | `bar-chart` (`sort: "desc"`, except for ordered categories) |
-| A change over a few periods | `bar-chart` with periods in order (`sort: "none"`) |
+| A change over time (4 periods or more), 1 to 4 measures | `line-chart` |
+| A change over 2 or 3 periods | `bar-chart` with periods in order (`sort: "none"`), or `comparison` |
 | Two groups, or before/after | `comparison` |
 | 2 to 6 key figures of equal weight | `stat-grid` |
 | A process | `steps` |
@@ -118,9 +131,17 @@ Rules:
 | `overflow`, `overflow-x` | Shorten the text, remove a block or add a slide. |
 | `contrast` | Fix the brand kit colors. |
 | `font-too-small`, `too-many-words`, `too-many-items` | Simplify the slide. |
+| `label-overlap` | Print fewer values (`"show": "last"`), shorten the labels, or use `"height": "l"`. |
+| `mismatched-series` | Give every line the same periods, in the same order. |
+| `template-data` | A source still holds a template's example data: replace it with the user's data and source. Never deliver with this warning. |
+| `truncated-axis` | The value axis does not start at 0: say so in `note`, or remove `min`. |
 | `unknown-typography`, `unknown-font` | Use a preset or a font from `factframe typography`, or declare the font in the brand kit. |
 
 Only use `--force` if the user explicitly asks for it.
+
+## Templates
+
+`factframe init <folder> --template <name>` copies a template with example data; `get_template` returns the same spec with its data embedded. Templates: `carousel` (LinkedIn, 6 slides), `post` (square, one key figure), `report` (A4, 2 pages). Use `--format` and `--typography` to adapt them. Every value in a template is an example: replace the data, the sources and the texts.
 
 ## Formats
 

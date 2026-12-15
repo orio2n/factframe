@@ -24,6 +24,11 @@ export function formatTypography() {
   return `Typography presets (heading / body):\n\n${presets.join('\n')}\n\nBundled fonts (SIL Open Font License):\n\n${fonts.join('\n')}`;
 }
 
+/** Templates as text (CLI). */
+export function formatTemplates(templates) {
+  return templates.map((t) => `${t.name.padEnd(10)} ${t.format}, ${t.slides} slide${t.slides === 1 ? '' : 's'}, ${t.typography} typography\n${' '.repeat(11)}${t.description}`).join('\n');
+}
+
 const ORDER = { error: 0, warning: 1, info: 2 };
 const ICON = { error: '✖', warning: '⚠', info: 'ℹ' };
 const COLOR = { error: 31, warning: 33, info: 36 };

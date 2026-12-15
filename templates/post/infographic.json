@@ -1,0 +1,36 @@
+{
+  "title": "My key figure",
+  "description": "Square post built around one key figure. Replace the example data and texts.",
+  "format": "square",
+  "locale": "en-US",
+  "typography": "editorial",
+  "footer": { "left": "Your name · Your company" },
+
+  "sources": {
+    "study": {
+      "title": "Example data — replace with the exact title of your source",
+      "short": "Example data (replace)",
+      "document": "Example data shipped with the factframe template: replace it with yours",
+      "file": "data/key-figure.csv"
+    }
+  },
+
+  "facts": {
+    "key_figure": { "source": "study", "cell": "B2", "unit": "%" }
+  },
+
+  "slides": [
+    {
+      "valign": "between",
+      "blocks": [
+        { "type": "title", "size": "l", "kicker": "Topic · year", "title": "A title that says what the figure **means**" },
+        {
+          "type": "big-number",
+          "fact": "key_figure",
+          "label": "of the people surveyed: say what this figure measures",
+          "context": "One line of context: compared with what, since when."
+        }
+      ]
+    }
+  ]
+}
