@@ -8,14 +8,16 @@ import { getFormat } from './formats.js';
 import { Issues } from './issues.js';
 import { SourceRegistry } from './sources.js';
 import { hasIcon, iconSvg, searchIcons } from './icons.js';
+import { describeJsonError } from './json-error.js';
+import { didYouMean } from './suggest.js';
 import { escapeHtml, findHardNumbers } from './text.js';
 import { resolveTypography } from './typography.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SPEC_KEYS = ['$schema', 'title', 'description', 'format', 'locale', 'brand', 'typography', 'tone', 'footer', 'sources', 'facts', 'slides'];
-const SLIDE_KEYS = ['blocks', 'tone', 'valign', 'footer', 'notes'];
-const TONES = ['default', 'accent', 'dark'];
-const VALIGNS = ['auto', 'top', 'center', 'bottom', 'between'];
+export const SPEC_KEYS = ['$schema', 'title', 'description', 'comment', 'format', 'locale', 'brand', 'typography', 'tone', 'footer', 'sources', 'facts', 'slides'];
+export const SLIDE_KEYS = ['blocks', 'tone', 'valign', 'footer', 'notes', 'comment'];
+export const TONES = ['default', 'accent', 'dark'];
+export const VALIGNS = ['auto', 'top', 'center', 'bottom', 'between'];
 // Templates mark their example sources with this phrase in "document" (see templates/).
 const TEMPLATE_MARK = 'shipped with the factframe template';
 
@@ -39,12 +41,21 @@ export async function loadSpec(input) {
     return { spec: input.spec, file: null, baseDir: path.resolve(input.baseDir ?? process.cwd()) };
   }
   const file = path.resolve(String(input));
+  let text;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (err) {
+    throw new Error(err.code === 'ENOENT' ? `No spec at ${file}. Create one with "factframe init <folder>".` : `Cannot read the spec (${file}): ${err.message}`);
+  }
   let spec;
   try {
-    spec = JSON.parse(await readFile(file, 'utf8'));
+    spec = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch (err) {
-    throw new Error(`Cannot read the spec (${file}): ${err.message}`);
+    const where = describeJsonError(text);
+    if (!where) throw new Error(`The spec is not valid JSON (${file}): ${err.message}`);
+    throw new Error(`The spec is not valid JSON (${path.basename(file)}, line ${where.line}, column ${where.column}): ${where.reason}\n\n${where.snippet}`);
   }
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) throw new Error(`The spec must be a JSON object ({ … }), in ${file}.`);
   return { spec, file, baseDir: path.dirname(file) };
 }
 
@@ -53,7 +64,7 @@ function checkKeys(obj, allowed, where, issues, what) {
     if (!allowed.includes(key)) {
       issues.warn('unknown-prop', `Unknown property "${key}" ${what} (ignored).`, {
         ...where,
-        hint: `Accepted properties: ${allowed.join(', ')}.`,
+        hint: `${didYouMean(key, allowed)}Accepted properties: ${allowed.join(', ')}.`,
       });
     }
   }
@@ -97,7 +108,7 @@ function validateProps(block, def, where, issues) {
       continue;
     }
     if (prop.type === 'enum' && !prop.values.includes(value)) {
-      issues.error('invalid-prop', `"${name}" is "${value}"; allowed values: ${prop.values.join(', ')}.`, where);
+      issues.error('invalid-prop', `"${name}" is "${value}"; allowed values: ${prop.values.join(', ')}.`, { ...where, hint: didYouMean(value, prop.values).trim() || undefined });
     }
     if (prop.type === 'array' && !Array.isArray(value)) {
       issues.error('invalid-prop', `"${name}" must be a list.`, where);
@@ -107,7 +118,7 @@ function validateProps(block, def, where, issues) {
 
 /**
  * Compile a spec into one HTML document (one <section> per slide) and collect static issues.
- * options.format and options.typography override the spec.
+ * options.format and options.typography override the spec; options.editable marks texts for the studio.
  */
 export async function compile(input, options = {}) {
   const { spec, file, baseDir } = await loadSpec(input);
@@ -152,8 +163,8 @@ export async function compile(input, options = {}) {
     checkKeys(slide, SLIDE_KEYS, slideWhere, issues, 'in the slide');
     const tone = slide.tone ?? spec.tone ?? 'default';
     const valign = slide.valign ?? 'auto';
-    if (!TONES.includes(tone)) issues.error('invalid-prop', `"tone" is "${tone}"; allowed values: ${TONES.join(', ')}.`, slideWhere);
-    if (!VALIGNS.includes(valign)) issues.error('invalid-prop', `"valign" is "${valign}"; allowed values: ${VALIGNS.join(', ')}.`, slideWhere);
+    if (!TONES.includes(tone)) issues.error('invalid-prop', `"tone" is "${tone}"; allowed values: ${TONES.join(', ')}.`, { ...slideWhere, hint: didYouMean(tone, TONES).trim() || undefined });
+    if (!VALIGNS.includes(valign)) issues.error('invalid-prop', `"valign" is "${valign}"; allowed values: ${VALIGNS.join(', ')}.`, { ...slideWhere, hint: didYouMean(valign, VALIGNS).trim() || undefined });
 
     const slideSources = new Set();
     const blocks = Array.isArray(slide.blocks) ? slide.blocks : [];
@@ -171,12 +182,12 @@ export async function compile(input, options = {}) {
       if (!def) {
         issues.error('unknown-block', `Unknown block type "${block?.type}".`, {
           ...where,
-          hint: `Available blocks: ${Object.keys(BLOCKS).join(', ')}.`,
+          hint: `${didYouMean(block?.type, Object.keys(BLOCKS))}Available blocks: ${Object.keys(BLOCKS).join(', ')}.`,
         });
         return '';
       }
       validateProps(block, def, where, issues);
-      const ctx = makeContext({ store, issues, where, format, locale, spec, slideIndex: s, slideSources });
+      const ctx = makeContext({ store, issues, where, format, locale, spec, slideIndex: s, slideSources, editable: Boolean(options.editable) });
       let inner = '';
       try {
         inner = def.render(block, ctx);
@@ -245,10 +256,12 @@ ${slidesHtml.join('\n')}
     downloads: Object.fromEntries(registry.downloads),
     sourcesUsed: [...sourcesUsed],
     factsUsed: [...store.used.values()].map(({ fact, slides: on }) => ({ ...fact, slides: [...on].sort((a, b) => a - b) })),
+    // Every declared fact, shown or not, as resolved (for the studio).
+    factsDeclared: Object.keys(spec.facts ?? {}).map((id) => store.cache.get(id)).filter(Boolean),
   };
 }
 
-function makeContext({ store, issues, where, format, locale, spec, slideIndex, slideSources }) {
+function makeContext({ store, issues, where, format, locale, spec, slideIndex, slideSources, editable }) {
   const slideNo = slideIndex + 1;
   const ctx = {
     format,
@@ -333,6 +346,9 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
     },
 
     color: (i) => `var(--ff-series-${(i % 8) + 1})`,
+
+    /** In the studio, marks an element with the block property it shows ("title", "items.2.text"), so it can be edited in place. */
+    prop: (name) => (editable ? ` data-prop="${escapeHtml(name)}"` : ''),
 
     /** A Lucide icon by name; an unknown name is an error that suggests close names. */
     icon(name, cls = '') {

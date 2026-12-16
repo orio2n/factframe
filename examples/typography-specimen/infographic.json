@@ -1,4 +1,5 @@
 {
+  "$schema": "../../schema/spec.schema.json",
   "title": "Typography specimen",
   "description": "One square slide used to preview each typography preset (scripts/typography-specimens.js). Fictional data.",
   "format": "square",

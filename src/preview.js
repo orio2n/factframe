@@ -1,17 +1,28 @@
-// `factframe preview`: a local page that shows the slides and the linter findings,
-// and refreshes itself whenever the spec, its data files or its brand kit change.
+// `factframe preview`: the studio. A local page that shows the slides and the linter findings,
+// refreshes whenever the spec, its data files or its brand kit change, and edits the spec:
+// texts in place on the slides, blocks and slides from the side panels, figures picked from the tables.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describeBlocks } from './blocks/index.js';
 import { compile } from './compile.js';
 import { FORMATS } from './formats.js';
+import { searchIcons } from './icons.js';
 import { domChecks } from './lint/dom.js';
 import { run } from './pipeline.js';
 import { sortIssues } from './report.js';
+import { specSchema } from './schema.js';
+import { SourceRegistry } from './sources.js';
+import { SpecEditor } from './studio/edit.js';
 import { escapeHtml } from './text.js';
 import { TYPOGRAPHY } from './typography.js';
+
+const STUDIO = path.join(path.dirname(fileURLToPath(import.meta.url)), 'studio');
+const MAX_BODY = 2 * 1024 * 1024;
 
 const json = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -22,29 +33,90 @@ const html = (res, body) => {
   res.end(body);
 };
 
-/** Script added to the rendered page: runs the browser checks, reports to the preview, then fits slides to the window. */
-function pageScript(staticIssues, format) {
-  return `<script>
+/**
+ * Script added to the rendered page (inside the studio's frame): runs the browser checks, fits slides
+ * to the window, reports clicks on blocks, and edits texts in place on double-click.
+ */
+function frameScript(staticIssues, format) {
+  return `<style>
+  .ff-block { cursor: pointer; }
+  .ff-block:hover { outline: 2px dashed rgba(27, 100, 190, .55); outline-offset: 6px; }
+  .ff-block.ff-sel { outline: 3px solid #f2a600; outline-offset: 6px; }
+  [data-prop]:hover { background: rgba(242, 166, 0, .14); cursor: text; }
+  [data-prop][contenteditable] { outline: 2px solid #f2a600; outline-offset: 4px; background: rgba(242, 166, 0, .12); white-space: pre-wrap; cursor: text; }
+</style>
+<script>
 (() => {
   const domChecks = ${domChecks.toString()};
+  // One whole slide fits in the window; scroll for the next ones.
   const fit = () => {
-    const room = Math.max(320, innerWidth - 64);
-    document.body.style.zoom = Math.min(1, room / ${format.width});
+    const zoom = Math.min(1, Math.max(320, innerWidth - 64) / ${format.width}, Math.max(240, innerHeight - 64) / ${format.height});
+    document.body.style.zoom = zoom;
+    document.body.style.gap = '24px';
+    document.body.style.padding = '24px';
   };
+  const where = (el) => {
+    const slide = el.closest('.ff-slide');
+    const block = el.closest('.ff-block');
+    return { slide: slide ? Number(slide.dataset.slide) : null, block: block ? Number(block.dataset.block) : null };
+  };
+  const send = (message) => parent.postMessage(message, '*');
+  let editing = null;
+
+  addEventListener('click', (e) => {
+    if (editing) return;
+    const at = where(e.target);
+    if (at.slide) send({ type: 'ff-pick', ...at });
+  });
+  addEventListener('dblclick', (e) => {
+    const el = e.target.closest('[data-prop]');
+    if (!el || editing) return;
+    e.preventDefault();
+    editing = { el, before: el.innerHTML, ...where(el), prop: el.dataset.prop };
+    send({ type: 'ff-edit-start', slide: editing.slide, block: editing.block, prop: editing.prop });
+  });
+  const finish = (save) => {
+    if (!editing) return;
+    const { el, before, slide, block, prop } = editing;
+    editing = null;
+    el.removeAttribute('contenteditable');
+    if (save) send({ type: 'ff-edit-commit', slide, block, prop, value: el.innerText.replace(/\\n+$/, '') });
+    else el.innerHTML = before;
+  };
+  addEventListener('keydown', (e) => {
+    if (!editing) return;
+    if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); }
+  });
+  addEventListener('focusout', (e) => { if (editing && e.target === editing.el) finish(true); });
+
   addEventListener('message', (e) => {
-    if (e.data?.type !== 'ff-show') return;
-    const slide = document.querySelector('.ff-slide[data-slide="' + e.data.slide + '"]');
-    const target = (e.data.block && slide?.querySelector('.ff-block[data-block="' + e.data.block + '"]')) || slide;
-    if (!target) return;
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    target.animate([{ outline: '4px solid #f2a600', outlineOffset: '6px' }, { outline: '4px solid transparent', outlineOffset: '6px' }], { duration: 1600 });
+    const m = e.data ?? {};
+    if (m.type === 'ff-edit-value' && editing) {
+      const el = editing.el;
+      if (m.value != null) el.textContent = m.value;
+      el.setAttribute('contenteditable', 'plaintext-only');
+      el.focus();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+    if (m.type === 'ff-select') {
+      document.querySelectorAll('.ff-sel').forEach((b) => b.classList.remove('ff-sel'));
+      const slide = document.querySelector('.ff-slide[data-slide="' + m.slide + '"]');
+      const block = m.block && slide?.querySelector('.ff-block[data-block="' + m.block + '"]');
+      if (block) block.classList.add('ff-sel');
+      const target = block || slide;
+      if (target && m.scroll) target.scrollIntoView({ behavior: m.smooth ? 'smooth' : 'auto', block: block ? 'center' : 'start' });
+    }
   });
   addEventListener('resize', fit);
   document.fonts.ready.then(() => {
     let dom = [];
     try { dom = domChecks({ minFontPx: ${format.minFontPx}, maxWords: ${format.maxWords} }); } catch (err) { console.error(err); }
     fit();
-    parent.postMessage({ type: 'ff-issues', issues: ${JSON.stringify(staticIssues).replace(/</g, '\\u003c')}.concat(dom) }, '*');
+    send({ type: 'ff-issues', issues: ${JSON.stringify(staticIssues).replace(/</g, '\\u003c')}.concat(dom) });
   });
 })();
 </script>`;
@@ -52,108 +124,53 @@ function pageScript(staticIssues, format) {
 
 function errorPage(message) {
   return `<!DOCTYPE html><html><body style="font:16px system-ui;padding:32px;color:#16181d">
-<h2 style="margin:0 0 12px">The spec cannot be read</h2><pre style="white-space:pre-wrap">${escapeHtml(message)}</pre>
-<script>parent.postMessage({ type: 'ff-issues', issues: [{ level: 'error', code: 'invalid-spec', message: ${JSON.stringify(message).replace(/</g, '\\u003c')} }] }, '*');</script>
+<h2 style="margin:0 0 12px">The spec cannot be read</h2>
+<p style="max-width:60em">${escapeHtml(message.split('\n\n')[0])}</p>
+${message.includes('\n\n') ? `<pre style="white-space:pre;overflow:auto;font-size:14px;line-height:1.5;padding:12px;background:#fff;border-radius:8px">${escapeHtml(message.split('\n\n').slice(1).join('\n\n'))}</pre>` : ''}
+<p style="color:#565c67">Fix the file and save: the preview comes back on its own.</p>
+<script>parent.postMessage({ type: 'ff-issues', issues: [{ level: 'error', code: 'invalid-spec', message: ${JSON.stringify(message.split('\n\n')[0]).replace(/</g, '\\u003c')} }] }, '*');</script>
 </body></html>`;
 }
 
-function shellPage(specPath) {
-  const options = (values, label) => values.map((v) => `<option value="${v}">${label(v)}</option>`).join('');
+/** The spec's path as shown in the page: relative to the current folder, or its last two parts. */
+function shortPath(specPath) {
+  const rel = path.relative(process.cwd(), specPath);
+  if (!rel.startsWith('..') && !path.isAbsolute(rel)) return rel;
+  return `…${path.sep}${path.basename(path.dirname(specPath))}${path.sep}${path.basename(specPath)}`;
+}
+
+function shellPage(specPath, token) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>factframe preview — ${escapeHtml(path.basename(specPath))}</title>
-<style>
-  * { box-sizing: border-box; margin: 0; }
-  body { height: 100vh; display: grid; grid-template-rows: auto 1fr; grid-template-columns: 1fr minmax(260px, 30vw); font: 14px/1.4 system-ui, sans-serif; color: #16181d; background: #d8d5ce; }
-  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: #16181d; color: #f1f0ec; }
-  header b { font-size: 15px; letter-spacing: -.01em; }
-  header .file { min-width: 0; color: #a4a9b4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
-  header label { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: #a4a9b4; }
-  header .spacer { flex: 1; }
-  @media (max-width: 900px) { header .file, header label > span { display: none; } }
-  select, button { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid #3a3f4a; background: #1f2229; color: #f1f0ec; }
-  button { cursor: pointer; background: #1b64be; border-color: #1b64be; font-weight: 600; white-space: nowrap; }
-  button:disabled { opacity: .6; cursor: default; }
-  iframe { width: 100%; height: 100%; border: 0; }
-  aside { overflow: auto; padding: 16px; background: #f6f4ef; border-left: 1px solid #e1ddd3; }
-  .status { margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; font-weight: 650; }
-  .status.ok { background: #dff5e8; color: #0b6b3a; }
-  .status.bad { background: #fde4e4; color: #a11616; }
-  .status.warn { background: #fff1d6; color: #7a4d00; }
-  .issue { display: block; width: 100%; white-space: normal; text-align: left; margin-bottom: 8px; padding: 10px 12px; border: 1px solid #e1ddd3; border-radius: 8px; background: #fff; color: inherit; font-weight: 400; cursor: pointer; }
-  .issue:hover { border-color: #1b64be; }
-  .issue .where { font-size: 12px; color: #565c67; }
-  .issue .hint { margin-top: 4px; font-size: 13px; color: #565c67; }
-  .lvl-error .code { color: #a11616; } .lvl-warning .code { color: #7a4d00; } .lvl-info .code { color: #1b64be; }
-  .code { font: 600 12px ui-monospace, monospace; }
-  .files { margin-top: 12px; font-size: 13px; word-break: break-all; }
-  .files li { margin-left: 18px; }
-  .live { width: 8px; height: 8px; border-radius: 50%; background: #3fbf77; }
-  .live.off { background: #a4a9b4; }
-</style>
+<meta name="ff-token" content="${token}">
+<title>factframe studio — ${escapeHtml(path.basename(specPath))}</title>
+<link rel="stylesheet" href="/studio/app.css">
 </head>
 <body>
 <header>
   <span class="live" id="live" title="Live: refreshes on every save"></span>
   <b>factframe</b>
-  <span class="file">${escapeHtml(specPath)}</span>
+  <span class="file" title="${escapeHtml(shortPath(specPath))}">${escapeHtml(shortPath(specPath))}</span>
+  <button class="ghost" id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+  <button class="ghost" id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
   <span class="spacer"></span>
-  <label><span>Format</span> <select id="format" title="Format"><option value="">from the spec</option>${options(Object.keys(FORMATS), (v) => v)}</select></label>
-  <label><span>Typography</span> <select id="typography" title="Typography"><option value="">from the spec</option>${options(Object.keys(TYPOGRAPHY), (v) => v)}</select></label>
+  <span id="pill" class="pill">Checking…</span>
   <button id="export">Export PNG + PDF</button>
 </header>
-<main style="min-width:0"><iframe id="page" title="Slides"></iframe></main>
-<aside><div id="status" class="status">Checking…</div><div id="issues"></div><div id="files"></div></aside>
-<script>
-  const frame = document.getElementById('page');
-  const format = document.getElementById('format');
-  const typography = document.getElementById('typography');
-  const params = () => new URLSearchParams({ format: format.value, typography: typography.value }).toString();
-  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  let scroll = 0;
-  const load = () => {
-    try { scroll = frame.contentWindow.scrollY || scroll; } catch {}
-    frame.src = '/page?' + params();
-  };
-  frame.addEventListener('load', () => { try { frame.contentWindow.scrollTo(0, scroll); } catch {} });
-  format.onchange = typography.onchange = load;
-  addEventListener('message', (e) => {
-    if (e.data?.type !== 'ff-issues') return;
-    const order = { error: 0, warning: 1, info: 2 };
-    const list = e.data.issues.sort((a, b) => order[a.level] - order[b.level] || (a.slide ?? 0) - (b.slide ?? 0));
-    const count = (l) => list.filter((i) => i.level === l).length;
-    const errors = count('error'), warnings = count('warning');
-    const status = document.getElementById('status');
-    status.className = 'status ' + (errors ? 'bad' : warnings ? 'warn' : 'ok');
-    status.textContent = errors ? errors + ' error' + (errors > 1 ? 's' : '') + ': export blocked'
-      : warnings ? warnings + ' warning' + (warnings > 1 ? 's' : '') : 'No problems found';
-    document.getElementById('issues').innerHTML = list.map((i, n) =>
-      '<button class="issue lvl-' + i.level + '" data-n="' + n + '"><div class="where"><span class="code">' + esc(i.code) + '</span> '
-      + esc([i.slide ? 'slide ' + i.slide : '', i.block ? 'block ' + i.block + (i.type ? ' (' + i.type + ')' : '') : '', !i.slide && i.path ? i.path : ''].filter(Boolean).join(' · '))
-      + '</div><div>' + esc(i.message) + '</div>' + (i.hint ? '<div class="hint">→ ' + esc(i.hint) + '</div>' : '') + '</button>').join('');
-    document.querySelectorAll('.issue').forEach((b) => b.onclick = () => {
-      const i = list[b.dataset.n];
-      if (i.slide) frame.contentWindow.postMessage({ type: 'ff-show', slide: i.slide, block: i.block }, '*');
-    });
-  });
-  const live = document.getElementById('live');
-  const events = new EventSource('/events');
-  events.addEventListener('change', load);
-  events.onopen = () => live.classList.remove('off');
-  events.onerror = () => live.classList.add('off');
-  document.getElementById('export').onclick = async (e) => {
-    const button = e.target;
-    button.disabled = true; button.textContent = 'Exporting…';
-    const res = await fetch('/export?' + params(), { method: 'POST' }).then((r) => r.json()).catch((err) => ({ error: err.message }));
-    button.disabled = false; button.textContent = 'Export PNG + PDF';
-    document.getElementById('files').innerHTML = res.error ? '<p class="status bad">' + esc(res.error) + '</p>'
-      : res.files.length ? '<b>Exported</b><ul>' + res.files.map((f) => '<li>' + esc(f) + '</li>').join('') + '</ul>'
-      : '<p class="status bad">Export cancelled: fix the errors first.</p>';
-  };
-  load();
-</script>
+<nav id="slides" aria-label="Slides"></nav>
+<main><iframe id="page" title="Slides"></iframe><div id="toast" role="status"></div></main>
+<aside>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="edit">Edit</button>
+    <button role="tab" data-tab="figures">Figures</button>
+    <button role="tab" data-tab="design">Design</button>
+    <button role="tab" data-tab="checks">Checks</button>
+  </div>
+  <div id="panel"></div>
+</aside>
+<script type="module" src="/studio/app.js"></script>
 </body>
 </html>`;
 }
@@ -182,16 +199,31 @@ function openInBrowser(url) {
   spawn(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
 }
 
+async function body(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw new Error('Request too large.');
+    chunks.push(chunk);
+  }
+  return chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
+}
+
 /**
- * Serve the live preview of a spec on 127.0.0.1. Returns { url, close }.
+ * Serve the studio of a spec on 127.0.0.1. Returns { url, token, close }.
  * options: port (default 4321, the next free one is used), open (open the browser), format, typography.
  */
 export async function startPreview(specFile, options = {}) {
   const specPath = path.resolve(specFile);
   const base = path.dirname(specPath);
+  const editor = new SpecEditor(specPath);
+  // Edits need this token: another web page open in the same browser cannot read it, so it cannot edit files.
+  const token = randomUUID();
   const clients = new Set();
   let watchers = [];
   let timer = null;
+  let origins = [];
 
   const notify = () => {
     clearTimeout(timer);
@@ -208,6 +240,16 @@ export async function startPreview(specFile, options = {}) {
     }));
   };
 
+  const state = async () => {
+    const result = { file: shortPath(specPath), history: editor.history };
+    try {
+      result.spec = (await editor.read()).spec;
+    } catch (err) {
+      result.error = err.message;
+    }
+    return result;
+  };
+
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const choice = {
@@ -215,11 +257,20 @@ export async function startPreview(specFile, options = {}) {
       typography: url.searchParams.get('typography') || options.typography,
     };
     try {
-      if (url.pathname === '/') return html(res, shellPage(specPath));
+      if (req.method === 'POST') {
+        const sameOrigin = !req.headers.origin || origins.includes(req.headers.origin);
+        if (req.headers['x-factframe-token'] !== token || !sameOrigin) return json(res, 403, { error: 'Not allowed.' });
+      }
+      if (url.pathname === '/') return html(res, shellPage(specPath, token));
+      if (url.pathname === '/studio/app.js' || url.pathname === '/studio/app.css') {
+        const file = path.join(STUDIO, path.basename(url.pathname));
+        res.writeHead(200, { 'content-type': file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end(await readFile(file));
+      }
       if (url.pathname === '/page') {
         try {
-          const compiled = await compile(specPath, choice);
-          return html(res, compiled.html.replace('</body>', `${pageScript(sortIssues(compiled.issues.list), compiled.format)}\n</body>`));
+          const compiled = await compile(specPath, { ...choice, editable: true });
+          return html(res, compiled.html.replace('</body>', `${frameScript(sortIssues(compiled.issues.list), compiled.format)}\n</body>`));
         } catch (err) {
           return html(res, errorPage(err.message));
         }
@@ -231,14 +282,53 @@ export async function startPreview(specFile, options = {}) {
         req.on('close', () => clients.delete(res));
         return undefined;
       }
-      if (url.pathname === '/export' && req.method === 'POST') {
+      if (url.pathname === '/api/state') {
+        return json(res, 200, {
+          ...await state(),
+          schema: specSchema(),
+          blocks: describeBlocks(),
+          formats: Object.fromEntries(Object.entries(FORMATS).map(([k, f]) => [k, f.label])),
+          typography: Object.fromEntries(Object.entries(TYPOGRAPHY).map(([k, t]) => [k, `${t.heading} / ${t.body} — ${t.usage}`])),
+        });
+      }
+      if (url.pathname === '/api/facts') {
+        try {
+          const compiled = await compile(specPath);
+          const slides = new Map(compiled.factsUsed.map((f) => [f.id, f.slides]));
+          const facts = compiled.factsDeclared.map((f) => ({
+            id: f.id, display: f.ok ? f.display : null, provenance: f.provenance, ok: f.ok, slides: slides.get(f.id) ?? [],
+          }));
+          return json(res, 200, { facts });
+        } catch (err) {
+          return json(res, 200, { facts: [], error: err.message });
+        }
+      }
+      if (url.pathname === '/api/table') {
+        const { spec } = await editor.read();
+        const id = url.searchParams.get('source');
+        const registry = await new SourceRegistry({ [id]: spec.sources?.[id] }, base).load();
+        return json(res, 200, registry.rows(id, { sheet: url.searchParams.get('sheet') || undefined }));
+      }
+      if (url.pathname === '/api/icons') return json(res, 200, { icons: searchIcons(url.searchParams.get('q') ?? '', 24) });
+      if (req.method === 'POST' && url.pathname === '/api/ops') {
+        const { ops } = await body(req);
+        const spec = await editor.apply(ops);
+        notify();
+        return json(res, 200, { spec, history: editor.history });
+      }
+      if (req.method === 'POST' && (url.pathname === '/api/undo' || url.pathname === '/api/redo')) {
+        const spec = url.pathname === '/api/undo' ? await editor.undo() : await editor.redo();
+        notify();
+        return json(res, 200, { spec, history: editor.history });
+      }
+      if (req.method === 'POST' && url.pathname === '/export') {
         const result = await run(specPath, { mode: 'render', ...choice, png: true, pdf: true, html: false });
         return json(res, 200, { ok: result.ok, files: result.files.map((f) => path.relative(base, f)) });
       }
       res.writeHead(404);
       return res.end();
     } catch (err) {
-      return json(res, 500, { error: err.message });
+      return json(res, 400, { error: err.message });
     }
   });
 
@@ -252,12 +342,14 @@ export async function startPreview(specFile, options = {}) {
     server.on('listening', () => resolve(server.address().port));
     server.listen(tryPort, '127.0.0.1');
   });
+  origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
   await rewatch();
-  const url = `http://127.0.0.1:${port}/`;
+  const url = `${origins[0]}/`;
   if (options.open) openInBrowser(url);
 
   return {
     url,
+    token,
     async close() {
       clearTimeout(timer);
       for (const w of watchers) w.close();

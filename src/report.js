@@ -26,7 +26,8 @@ export function formatTypography() {
 
 /** Templates as text (CLI). */
 export function formatTemplates(templates) {
-  return templates.map((t) => `${t.name.padEnd(10)} ${t.format}, ${t.slides} slide${t.slides === 1 ? '' : 's'}, ${t.typography} typography\n${' '.repeat(11)}${t.description}`).join('\n');
+  const width = Math.max(10, ...templates.map((t) => t.name.length + 1));
+  return templates.map((t) => `${t.name.padEnd(width)} ${t.format}, ${t.slides} slide${t.slides === 1 ? '' : 's'}, ${t.typography} typography${t.origin && t.origin !== 'built-in' ? ` (${t.origin})` : ''}\n${' '.repeat(width + 1)}${t.description}`).join('\n');
 }
 
 const ORDER = { error: 0, warning: 1, info: 2 };

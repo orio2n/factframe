@@ -1,10 +1,14 @@
 #!/usr/bin/env node
-// Renders the images of the README: docs/logo.png and docs/showcase.png (slides from the examples).
+// Renders the images of the docs: docs/logo.png, docs/showcase.png (slides from the examples)
+// and docs/studio.png (the studio editing a spec, with a block selected).
 // Usage: node scripts/showcase.js
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from '../src/browser.js';
 import { run } from '../src/pipeline.js';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import { startPreview } from '../src/preview.js';
 import { bundledFontFaces } from '../src/typography.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,7 +62,31 @@ try {
   <div class="word">fact<span>frame</span></div></div>`);
   await page.evaluate(() => document.fonts.ready);
   await page.locator('.logo').screenshot({ path: path.join(docs, 'logo.png'), omitBackground: true });
-  process.stdout.write('docs/showcase.png\ndocs/logo.png\n');
+  // The live preview, on a copy of the example with a hand-typed figure for the linter to flag.
+  const dir = path.join(await mkdtemp(path.join(os.tmpdir(), 'factframe-preview-shot-')), 'my-carousel');
+  await mkdir(dir);
+  const source = path.join(ROOT, 'examples', 'hybrid-work-survey');
+  const spec = JSON.parse(await readFile(path.join(source, 'infographic.json'), 'utf8'));
+  delete spec.$schema;
+  spec.slides[1].blocks[0].title = 'More than half of respondents, 54%, now work hybrid';
+  for (const src of Object.values(spec.sources)) src.file = path.join(source, src.file);
+  await writeFile(path.join(dir, 'infographic.json'), JSON.stringify(spec, null, 2));
+  const preview = await startPreview(path.join(dir, 'infographic.json'), { port: 0 });
+  try {
+    const tab = await browser.newPage({ viewport: { width: 1400, height: 860 }, deviceScaleFactor: 1 });
+    await tab.goto(preview.url);
+    const slides = tab.frameLocator('#page');
+    await slides.locator('.ff-slide[data-slide="2"]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await slides.locator('.ff-slide[data-slide="2"] .ff-block[data-block="2"]').click();
+    await tab.waitForSelector('.block-head .type');
+    await tab.waitForSelector('#pill.warn');
+    await tab.waitForTimeout(500);
+    await tab.screenshot({ path: path.join(docs, 'studio.png') });
+    await tab.close();
+  } finally {
+    await preview.close();
+  }
+  process.stdout.write('docs/showcase.png\ndocs/logo.png\ndocs/studio.png\n');
 } finally {
   await browser.close();
 }

@@ -6,14 +6,16 @@ import test from 'node:test';
 import { compile } from '../src/compile.js';
 import { initProject, listTemplates, templateSpec } from '../src/init.js';
 
+const builtIn = async () => (await listTemplates()).filter((t) => t.origin === 'built-in');
+
 test('templates are listed with their format', async () => {
-  const templates = await listTemplates();
+  const templates = await builtIn();
   assert.deepEqual(templates.map((t) => t.name), ['carousel', 'post', 'report']);
   for (const t of templates) assert.ok(t.format && t.description && t.slides > 0, t.name);
 });
 
 test('every template compiles without errors, and warns that its data is an example', async () => {
-  for (const { name } of await listTemplates()) {
+  for (const { name } of await builtIn()) {
     const { issues } = await compile(path.join(import.meta.dirname, '..', 'templates', name, 'infographic.json'));
     const errors = issues.list.filter((i) => i.level === 'error');
     assert.deepEqual(errors, [], name);
@@ -24,11 +26,12 @@ test('every template compiles without errors, and warns that its data is an exam
 test('init copies a template and never overwrites files by default', async () => {
   const dir = path.join(await mkdtemp(path.join(os.tmpdir(), 'factframe-init-')), 'my-post');
   const files = await initProject(dir, { template: 'post', title: 'My post', format: 'story', typography: 'impact' });
-  assert.deepEqual(files.map((f) => path.relative(dir, f)).sort(), [path.join('data', 'key-figure.csv'), 'infographic.json']);
+  assert.deepEqual(files.map((f) => path.relative(dir, f)).sort(), [path.join('data', 'key-figure.csv'), 'factframe.schema.json', 'infographic.json']);
   const spec = JSON.parse(await readFile(path.join(dir, 'infographic.json'), 'utf8'));
   assert.equal(spec.title, 'My post');
   assert.equal(spec.format, 'story');
   assert.equal(spec.typography, 'impact');
+  assert.equal(spec.$schema, './factframe.schema.json');
 
   await writeFile(path.join(dir, 'infographic.json'), '{"title": "kept"}');
   await assert.rejects(initProject(dir, { template: 'post' }), /already contains/);

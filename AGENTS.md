@@ -14,8 +14,9 @@ A JSON spec (sources, facts, slides made of blocks) is compiled to one HTML page
 - When you change rendering (blocks, CSS, typography, exports), render the affected examples and look at the PNGs, and at the SVG or PowerPoint output when you touch `src/export/`. The linter does not judge whether a slide looks right.
 - Sizes in `src/styles.css` are in `em`, relative to the slide font size; colors come from the brand variables.
 - Draw decorations with real elements, not pseudo-elements: the exports redraw the page from its elements.
-- A new block declares all its props (the linter rejects unknown ones) and is documented in `skills/factframe/reference.md`.
+- A new block declares all its props (the linter rejects unknown ones), is documented in `skills/factframe/reference.md`, and `npm run schema` regenerates `schema/spec.schema.json`.
 - Linter messages say what is wrong and how to fix it, in one sentence each (`message` and `hint`).
+- The plugin's commands (`skills/<command>/SKILL.md`) build on `skills/factframe/`: when a CLI command or option changes, update the commands that use it.
 - Keep dependencies few; check that their license is compatible with Apache 2.0 and list them in `CREDITS.md`.
 
 ## Where things are

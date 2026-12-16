@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { didYouMean } from './suggest.js';
 
 const require = createRequire(import.meta.url);
 
@@ -114,8 +115,8 @@ export const TYPOGRAPHY = {
   },
 };
 
-const ROLES = ['heading', 'body', 'numbers', 'kicker', 'quote'];
-const TUNING = Object.keys(BASE).filter((k) => !ROLES.includes(k) && k !== 'label');
+export const ROLES = ['heading', 'body', 'numbers', 'kicker', 'quote'];
+export const TUNING = Object.keys(BASE).filter((k) => !ROLES.includes(k) && k !== 'label');
 
 export const normalizeFamily = (name) => ALIASES[name] ?? name;
 
@@ -131,7 +132,7 @@ export function resolveTypography(sources, { customFamilies = [], onError = () =
     if (src == null) return;
     if (typeof src === 'string') {
       if (!TYPOGRAPHY[src]) {
-        onError('unknown-typography', `Unknown typography "${src}". Available: ${Object.keys(TYPOGRAPHY).join(', ')}.`, where);
+        onError('unknown-typography', `Unknown typography "${src}". ${didYouMean(src, Object.keys(TYPOGRAPHY))}Available: ${Object.keys(TYPOGRAPHY).join(', ')}.`, where);
         return;
       }
       t = { ...BASE, ...TYPOGRAPHY[src], preset: src };
@@ -148,7 +149,7 @@ export function resolveTypography(sources, { customFamilies = [], onError = () =
   for (const role of ROLES) {
     const family = t[role];
     if (family && !FONT_FAMILIES[family] && !customFamilies.includes(family)) {
-      onError('unknown-font', `Unknown font "${family}" (${role}). Bundled fonts: ${Object.keys(FONT_FAMILIES).join(', ')}.`,
+      onError('unknown-font', `Unknown font "${family}" (${role}). ${didYouMean(family, Object.keys(FONT_FAMILIES))}Bundled fonts: ${Object.keys(FONT_FAMILIES).join(', ')}.`,
         { path: 'typography', hint: 'Pick a bundled font, or declare the files in the brand kit under "fontFiles".' });
       t[role] = role === 'body' ? 'Inter' : null;
     }

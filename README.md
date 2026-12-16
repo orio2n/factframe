@@ -35,12 +35,16 @@ Models that "draw" an infographic often make up the numbers, and an agent writin
 ## Quick start
 
 ```bash
-npx factframe init my-carousel --template carousel   # a 6-slide LinkedIn carousel with example data
-npx factframe preview my-carousel/infographic.json   # live preview: edit the spec, see the slides and the linter update
+npx factframe init                                   # guided: template, format, typography (or: init my-carousel --template carousel)
+npx factframe studio my-carousel/infographic.json    # edit in the browser: texts, blocks, slides, figures, design
 npx factframe render my-carousel/infographic.json    # PNG per slide, PDF, HTML and source notes in my-carousel/out/
 ```
 
-Requirements: Node.js 20.11+ and a Chromium browser (Chrome or Edge already installed works; otherwise `npx playwright install chromium`).
+New to factframe? The **[getting-started guide](docs/getting-started.md)** walks you from an empty folder to a carousel built from your own data in about fifteen minutes.
+
+Requirements: Node.js 20.11+ and a Chromium browser (Chrome or Edge already installed works; otherwise `npx playwright install chromium`). `npx factframe doctor` checks both.
+
+In VS Code and other editors, the `"$schema"` line that `init` writes gives autocompletion and checks for every block, property, format and icon while you type. Mistakes come with suggestions (`Unknown block type "big_number". Did you mean "big-number"?`), and JSON syntax errors with their line, column and likely cause.
 
 From a clone of this repository: `npm install`, then `node bin/factframe.js …` instead of `npx factframe …`.
 
@@ -53,7 +57,22 @@ claude plugin marketplace add orio2n/factframe
 claude plugin install factframe@factframe
 ```
 
-In Claude Code itself: `/plugin marketplace add orio2n/factframe`, then `/plugin install factframe@factframe`. Then ask: *"Make a LinkedIn carousel from survey.xlsx"*.
+In Claude Code itself: `/plugin marketplace add orio2n/factframe`, then `/plugin install factframe@factframe`. Then ask: *"Make a LinkedIn carousel from survey.xlsx"*, or run one of the plugin's commands:
+
+| Command | What it does |
+|---|---|
+| `/factframe:new [template] [folder]` | Start from a template (built-in, yours or your team's), put in your data, open the studio |
+| `/factframe:carousel <data or link>` | A LinkedIn carousel end to end: data, story, checks, PDF |
+| `/factframe:post <figure or data>` | One square post around a key figure, with a caption |
+| `/factframe:report <data or publication>` | A printable A4 summary |
+| `/factframe:ideas <data>` | Three storylines from a table, with the figures each one would use |
+| `/factframe:check [spec]` | Lint, fix every finding without touching a figure, look at each slide |
+| `/factframe:adapt <spec> <formats>` | The same infographic as a square post, a story, a 16:9 slide or an A4 page |
+| `/factframe:export [spec] [outputs]` | PNG, PDF, HTML, SVG or PowerPoint, with the source notes |
+| `/factframe:brand <#hex> [name]` | A brand kit from one color, checked for contrast and applied |
+| `/factframe:template list\|save\|use\|remove` | Save a finished infographic as a personal or team template, and start from it |
+| `/factframe:studio [spec]` | Open the visual editor |
+| `/factframe:sources [spec]` | Audit how every figure is traced, and list the weak links |
 
 **2. Agent skill** for Claude Code, Codex, Cursor and other agents that read skills
 
@@ -61,7 +80,7 @@ In Claude Code itself: `/plugin marketplace add orio2n/factframe`, then `/plugin
 npx skills add orio2n/factframe
 ```
 
-The skill teaches the agent the spec format, the design rules and how to fix each linter finding; the agent runs the CLI.
+The skill teaches the agent the spec format, the design rules and how to fix each linter finding; the agent runs the CLI. The `factframe` skill is the one to install; the repository's other skills are the plugin's commands above.
 
 **3. MCP server** for Claude Desktop and any MCP client
 
@@ -79,15 +98,23 @@ The skill teaches the agent the spec format, the design rules and how to fix eac
 
 Five tools: `get_guide`, `get_template`, `search_icons`, `check_infographic` and `render_infographic`. The check and render tools return an image of every slide, so the agent looks at its work before delivering it. A spec can carry its tables (`"data": [["mode", "share"], ["Hybrid", 54]]`), so clients without file access can send everything in one call. Exports land in `FACTFRAME_OUT_DIR/<title>/` (default `~/factframe/<title>/`), or next to the spec when it is given by path.
 
-**4. Command line**
+**4. Studio and command line**
+
+![The factframe studio](docs/studio.png)
+
+`factframe studio <spec.json> --open` opens the visual editor in your browser. Double-click a text on a slide to rewrite it; click a block to edit its settings; add, move and delete slides and blocks; click a cell of a data table to create a figure from it; change format and typography. Every change is saved to the spec file at once, with undo and redo, and the linter's findings stay in view. The file remains the reference: edit it in your code editor at the same time if you like.
 
 ```bash
-factframe init <folder>          # start from a template (--template carousel | post | report)
-factframe preview <spec.json>    # live preview in the browser (--open to open it)
+factframe init [<folder>]        # start from a template; without a folder, asks a few questions
+factframe doctor                 # check Node.js, the browser, fonts and a test render
+factframe studio <spec.json>     # visual editor and live preview (--open to open it; alias: preview)
 factframe render <spec.json>     # check, then export (--png --pdf --html --svg --pptx)
 factframe lint <spec.json>       # check only (--json for agents, --static without a browser)
 factframe blocks | formats | typography | templates
 factframe icons <words>          # find icon names ("money growth", "team")
+factframe template save <spec> <name>   # save a spec as a team template (--global: personal)
+factframe brand <file> --accent <#hex>  # a brand kit from one color, with a contrast report
+factframe schema                 # JSON Schema of a spec, for editors
 factframe mcp                    # start the MCP server
 ```
 
@@ -132,11 +159,34 @@ The full reference (blocks, typography, icons, design rules, linter fixes) is in
 | **Blocks** | `title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `line-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources` |
 | **Typography** | 16 open-source font families in 11 presets: modern, corporate, editorial, newsroom, tech, startup, playful, luxury, impact, institutional, minimal |
 | **Icons** | About 2,200 [Lucide](https://lucide.dev) icons, found by theme with `factframe icons` |
-| **Templates** | `carousel` (LinkedIn, 6 slides), `post` (one key figure), `report` (A4, 2 pages) |
-| **Brand kits** | Colors (light, dark, chart series), typography or your own font files, footer logo |
+| **Templates** | `carousel` (LinkedIn, 6 slides), `post` (one key figure), `report` (A4, 2 pages), plus your own and your team's |
+| **Brand kits** | Colors (light, dark, chart series), typography or your own font files, footer logo; generated from one color with `factframe brand` |
 | **Exports** | PNG, PDF, HTML, **editable SVG and PowerPoint** (text stays text, shapes stay shapes), source notes in Markdown and JSON |
 
 ![The 11 typography presets](docs/typography-presets.png)
+
+## Your brand and your team's templates
+
+```bash
+npx factframe brand brand.json --accent "#1B64BE" --name "Acme" --typography corporate --logo logo.png
+```
+
+`factframe brand` derives the whole palette from one color (light and dark slides, chart series, text on accent covers) and checks every pair the slides use against WCAG contrast. When a color is too light for figures, it says which darker shade passes. Then point a spec to it with `"brand": "brand.json"`.
+
+```bash
+npx factframe template save monthly/infographic.json monthly-kpis --description "Monthly KPI carousel"
+npx factframe init april --template monthly-kpis
+```
+
+`template save` turns a finished infographic into a template, with its data files, brand kit, logo and fonts. Its sources are marked as example data, so the linter reminds whoever starts from it to put in fresh figures (`--keep-sources` for a recurring report that always reads the same files). Templates are found in three places, the first one winning:
+
+| Kind | Where | Shared with |
+|---|---|---|
+| Project | `.factframe/templates/` in the current folder | your team, once committed |
+| Personal (`--global`) | `~/.factframe/templates/` (or `$FACTFRAME_HOME/templates`) | you, in every project |
+| Built-in | shipped with factframe | everyone |
+
+`factframe templates` lists them all and `factframe template remove <name>` deletes one.
 
 ## Data sources
 
@@ -183,7 +233,8 @@ The SVG and PowerPoint exports are drawn from the page as the browser laid it ou
 - [x] Line charts, templates and `init`
 - [x] Editable SVG and PowerPoint exports
 - [x] Excel named ranges, online tables and Google Sheets
-- [x] Live preview
+- [x] Live preview and visual editor (studio)
+- [x] Plugin commands, team templates and brand kits from one color
 - [ ] Hosted MCP server, to use factframe from claude.ai or ChatGPT without installing anything
 - [ ] Maps, rankings and table blocks
 - [ ] Figma plugin

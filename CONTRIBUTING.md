@@ -24,11 +24,11 @@ npm test
 Useful commands while working:
 
 ```bash
-node bin/factframe.js preview examples/hybrid-work-survey/infographic.json   # live preview with the linter
+node bin/factframe.js studio examples/hybrid-work-survey/infographic.json    # visual editor and live preview
 node bin/factframe.js render examples/hybrid-work-survey/infographic.json    # PNG, PDF, HTML, source notes
 node bin/factframe.js render examples/catalog/infographic.json --svg --pptx  # editable exports
 node scripts/typography-specimens.js                                         # docs/typography/*.png
-node scripts/showcase.js                                                     # docs/showcase.png
+node scripts/showcase.js                                                     # docs/showcase.png, logo.png, studio.png
 ```
 
 `FACTFRAME_SKIP_BROWSER=1 npm test` skips the tests that launch a browser; `FACTFRAME_CHROME=<path>` forces a browser executable.
@@ -44,9 +44,11 @@ node scripts/showcase.js                                                     # d
 | `src/lint/dom.js` | Checks that need the rendered page: overflow, contrast, font size, density, overlapping labels |
 | `src/pipeline.js` | Opens the page in Chromium, runs the checks, exports PNG, PDF, HTML, SVG, PowerPoint and source notes |
 | `src/export/` | Reads the laid-out page back as a scene, then draws it as SVG or PowerPoint |
-| `src/preview.js` | The `preview` command: a local server that re-renders on every save |
+| `src/preview.js`, `src/studio/` | The studio: a local server that re-renders on every save, and the editor page (`app.js`, `app.css`) that edits the spec through small operations (`edit.js`) |
 | `src/mcp.js` | The MCP server for Claude and other agents |
 | `skills/factframe/` | The agent skill: how to write a spec, choose blocks and fix linter findings |
+| `skills/<command>/` | The plugin's commands (`/factframe:carousel`, `/factframe:check`…): one task each, built on the main skill |
+| `src/init.js`, `src/brand-kit.js` | Templates (built-in, personal, project: `init`, `template save`) and brand kits generated from one color |
 | `templates/`, `examples/` | Starting points for `factframe init`, and examples used in the docs and tests |
 
 ## Adding a block
@@ -54,7 +56,7 @@ node scripts/showcase.js                                                     # d
 1. Write it in `src/blocks/` with a `type`, a `description`, its `props` (with `desc`, and `required` where needed) and a `render(props, ctx)` function. Read figures through `ctx.fact()`, `ctx.items()` and `ctx.text()` so they stay traced to their source; never print a number you did not get from a fact.
 2. Register it in `src/blocks/index.js`, and style it in `src/styles.css` (sizes in `em`, colors from the brand variables).
 3. Draw decorations with real elements, not `::before` or `::after`: the SVG and PowerPoint exports can only redraw real elements.
-4. Add it to `examples/catalog/infographic.json`, to the block table in `skills/factframe/reference.md` and to the README.
+4. Add it to `examples/catalog/infographic.json`, to the block table in `skills/factframe/reference.md` and to the README, and run `npm run schema` to update the JSON Schema (a test fails until you do).
 5. Add tests: what the linter must catch for this block, and that it fits every format without overflow.
 
 ## Pull requests

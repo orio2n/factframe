@@ -40,7 +40,8 @@ test('preview serves the slides with their findings and announces every change',
 
   const shell = await (await fetch(preview.url)).text();
   assert.match(shell, /<iframe id="page"/);
-  assert.match(shell, /<option value="editorial">/);
+  assert.match(shell, /<script type="module" src="\/studio\/app\.js">/);
+  assert.equal((await fetch(`${preview.url}studio/app.js`)).status, 200);
 
   const page = await (await fetch(`${preview.url}page?format=story`)).text();
   assert.match(page, /First title/);

@@ -1,3 +1,4 @@
+import { didYouMean } from './suggest.js';
 import { formatValue } from './text.js';
 
 /** Parse a formula made of fact ids, numbers, + - * / and parentheses. */
@@ -83,7 +84,7 @@ export class FactStore {
       if (!def) {
         this.issues.error('unknown-fact', `Fact "${ref}" is not declared in "facts".`, {
           ...where,
-          hint: 'Declare it in "facts" with its source, or fix the id.',
+          hint: `${didYouMean(ref, Object.keys(this.defs))}Otherwise declare it in "facts" with its source.`,
         });
         return null;
       }
@@ -171,7 +172,9 @@ export class FactStore {
         hint: 'Add "source": "<id>" pointing to an entry of "sources". A figure without a source cannot be published.',
       });
     } else if (!src) {
-      this.issues.error('unknown-source', `Fact "${id}" cites source "${def.source}", which is not in "sources".`, at);
+      this.issues.error('unknown-source', `Fact "${id}" cites source "${def.source}", which is not in "sources".`, {
+        ...at, hint: `${didYouMean(def.source, Object.keys(this.sources))}Sources: ${Object.keys(this.sources).join(', ') || 'none declared'}.`,
+      });
     } else if (src.file || src.data != null) {
       if (!def.cell) {
         this.issues.error('fact-no-cell', `Fact "${id}" comes from a table (${src.file ?? 'embedded data'}) but gives no cell.`, {

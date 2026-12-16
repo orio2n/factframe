@@ -1,3 +1,4 @@
+import { didYouMean } from '../suggest.js';
 import { escapeHtml } from '../text.js';
 
 export const title = {
@@ -10,9 +11,9 @@ export const title = {
     size: { type: 'enum', values: ['xl', 'l', 'm'], desc: 'xl for a cover, l by default, m for a section title' },
   },
   render(p, ctx) {
-    return (p.kicker ? `<div class="ff-kicker">${ctx.text(p.kicker)}</div>` : '')
-      + `<h1 class="ff-title ff-title--${p.size ?? 'l'}">${ctx.text(p.title)}</h1>`
-      + (p.subtitle ? `<p class="ff-subtitle">${ctx.text(p.subtitle)}</p>` : '');
+    return (p.kicker ? `<div class="ff-kicker"${ctx.prop('kicker')}>${ctx.text(p.kicker)}</div>` : '')
+      + `<h1 class="ff-title ff-title--${p.size ?? 'l'}"${ctx.prop('title')}>${ctx.text(p.title)}</h1>`
+      + (p.subtitle ? `<p class="ff-subtitle"${ctx.prop('subtitle')}>${ctx.text(p.subtitle)}</p>` : '');
   },
 };
 
@@ -28,11 +29,11 @@ export const text = {
   render(p, ctx) {
     if (!p.text && !p.items) ctx.error('missing-prop', 'The text block needs "text" or "items".');
     const cls = `ff-text ff-text--${p.size ?? 'm'}${p.muted ? ' is-muted' : ''}`;
-    return (p.text ? `<p class="${cls}">${ctx.text(p.text)}</p>` : '')
+    return (p.text ? `<p class="${cls}"${ctx.prop('text')}>${ctx.text(p.text)}</p>` : '')
       + (Array.isArray(p.items)
-        ? `<ul class="ff-list ${cls}">${p.items.map((it) => (it && typeof it === 'object'
-          ? `<li class="has-icon"><span class="ff-li-icon">${ctx.icon(it.icon)}</span>${ctx.text(it.text)}</li>`
-          : `<li><i class="ff-bullet"></i>${ctx.text(it)}</li>`)).join('')}</ul>`
+        ? `<ul class="ff-list ${cls}">${p.items.map((it, i) => (it && typeof it === 'object'
+          ? `<li class="has-icon"><span class="ff-li-icon">${ctx.icon(it.icon)}</span><span${ctx.prop(`items.${i}.text`)}>${ctx.text(it.text)}</span></li>`
+          : `<li><i class="ff-bullet"></i><span${ctx.prop(`items.${i}`)}>${ctx.text(it)}</span></li>`)).join('')}</ul>`
         : '');
   },
 };
@@ -47,8 +48,8 @@ export const callout = {
     icon: { type: 'icon', desc: 'icon at the left of the box' },
   },
   render(p, ctx) {
-    const body = (p.label ? `<div class="ff-callout-label">${ctx.text(p.label)}</div>` : '')
-      + `<div class="ff-callout-text">${ctx.text(p.text)}</div>`;
+    const body = (p.label ? `<div class="ff-callout-label"${ctx.prop('label')}>${ctx.text(p.label)}</div>` : '')
+      + `<div class="ff-callout-text"${ctx.prop('text')}>${ctx.text(p.text)}</div>`;
     return `<div class="ff-callout ff-callout--${p.tone ?? 'accent'}${p.icon ? ' has-icon' : ''}">`
       + (p.icon ? `<span class="ff-callout-icon">${ctx.icon(p.icon)}</span><div>${body}</div>` : body)
       + '</div>';
@@ -67,12 +68,12 @@ export const quote = {
   render(p, ctx) {
     if (p.source) {
       if (ctx.hasSource(p.source)) ctx.useSource(p.source);
-      else ctx.error('unknown-source', `The quote cites source "${p.source}", which is not in "sources".`);
+      else ctx.error('unknown-source', `The quote cites source "${p.source}", which is not in "sources".`, didYouMean(p.source, ctx.allSources().map(([id]) => id)).trim() || undefined);
     }
     const who = p.author
-      ? `<div class="ff-quote-author">${ctx.text(p.author, { numbers: false })}${p.role ? `<span class="ff-quote-role">, ${ctx.text(p.role, { numbers: false })}</span>` : ''}</div>`
+      ? `<div class="ff-quote-author"><span${ctx.prop('author')}>${ctx.text(p.author, { numbers: false })}</span>${p.role ? `<span class="ff-quote-role">, <span${ctx.prop('role')}>${ctx.text(p.role, { numbers: false })}</span></span>` : ''}</div>`
       : '';
-    return `<figure class="ff-quote"><blockquote class="ff-quote-text">${ctx.text(p.text, { numbers: !p.source })}</blockquote>${who}</figure>`;
+    return `<figure class="ff-quote"><blockquote class="ff-quote-text"${ctx.prop('text')}>${ctx.text(p.text, { numbers: !p.source })}</blockquote>${who}</figure>`;
   },
 };
 
@@ -87,8 +88,8 @@ export const steps = {
     if (items.length > 6) ctx.warn('too-many-items', `${items.length} steps: past 6, readers drop off.`, 'Merge steps or split them over two slides.');
     return `<ol class="ff-steps">${items.map((it, i) => '<li class="ff-step">'
       + `<span class="ff-step-num">${it.icon ? ctx.icon(it.icon) : i + 1}</span><div>`
-      + `<div class="ff-step-title">${ctx.text(it.title)}</div>`
-      + (it.text ? `<div class="ff-step-text">${ctx.text(it.text)}</div>` : '')
+      + `<div class="ff-step-title"${ctx.prop(`items.${i}.title`)}>${ctx.text(it.title)}</div>`
+      + (it.text ? `<div class="ff-step-text"${ctx.prop(`items.${i}.text`)}>${ctx.text(it.text)}</div>` : '')
       + '</div></li>').join('')}</ol>`;
   },
 };
@@ -104,9 +105,9 @@ export const timeline = {
     if (items.length > 7) ctx.warn('too-many-items', `${items.length} milestones: past 7, the timeline becomes unreadable.`, 'Keep the milestones that carry the message.');
     const longest = Math.max(3, ...items.map((it) => String(it.date ?? '').length));
     return `<ol class="ff-timeline" style="--date-w:${(longest * 0.62 + 0.4).toFixed(2)}em">${items.map((it, i) => '<li class="ff-tl-item">'
-      + `<div class="ff-tl-date">${ctx.text(it.date, { numbers: false })}</div><div class="ff-tl-axis">${i < items.length - 1 ? '<i class="ff-tl-line"></i>' : ''}<i class="ff-tl-dot"></i></div><div>`
-      + `<div class="ff-tl-title">${ctx.text(it.title)}</div>`
-      + (it.text ? `<div class="ff-tl-text">${ctx.text(it.text)}</div>` : '')
+      + `<div class="ff-tl-date"${ctx.prop(`items.${i}.date`)}>${ctx.text(it.date, { numbers: false })}</div><div class="ff-tl-axis">${i < items.length - 1 ? '<i class="ff-tl-line"></i>' : ''}<i class="ff-tl-dot"></i></div><div>`
+      + `<div class="ff-tl-title"${ctx.prop(`items.${i}.title`)}>${ctx.text(it.title)}</div>`
+      + (it.text ? `<div class="ff-tl-text"${ctx.prop(`items.${i}.text`)}>${ctx.text(it.text)}</div>` : '')
       + '</div></li>').join('')}</ol>`;
   },
 };
@@ -128,7 +129,7 @@ export const sources = {
         + (where ? `<br><span class="ff-src-where">${escapeHtml(where)}</span>` : '')
         + '</span></li>';
     });
-    return `<div class="ff-sources-title">${ctx.text(p.title ?? 'Sources', { numbers: false })}</div>`
+    return `<div class="ff-sources-title"${ctx.prop('title')}>${ctx.text(p.title ?? 'Sources', { numbers: false })}</div>`
       + `<ol class="ff-sources-list">${items.join('')}</ol>`;
   },
 };

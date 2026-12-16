@@ -238,6 +238,35 @@ export class SourceRegistry {
     return { raw: String(raw), value: parseNumber(raw), address: `${fileName} › ${ws.name}!${parsed.address}` };
   }
 
+  /**
+   * The table of a source as rows of display strings, for the studio's figure picker:
+   * { name, sheet?, sheets?, rows } or { error }. Large tables are cut to maxRows × maxCols.
+   */
+  rows(sourceId, { sheet, maxRows = 200, maxCols = 26 } = {}) {
+    if (this.loadErrors.has(sourceId)) return { error: this.loadErrors.get(sourceId) };
+    const table = this.tables.get(sourceId);
+    if (!table) return { error: `Source "${sourceId}" is not a table (no "file" or "data").` };
+    const name = table.name ?? path.basename(table.file);
+    if (table.kind === 'csv') {
+      return { name, rows: table.rows.slice(0, maxRows).map((r) => r.slice(0, maxCols).map((c) => String(c ?? '').trim())) };
+    }
+    const sheets = table.wb.worksheets.map((w) => w.name);
+    const ws = (sheet && table.wb.getWorksheet(sheet)) || (table.defaultSheet && table.wb.getWorksheet(table.defaultSheet)) || table.wb.worksheets[0];
+    if (!ws) return { error: `No sheet in ${name}.` };
+    const rows = [];
+    const height = Math.min(ws.actualRowCount ? ws.rowCount : 0, maxRows);
+    const width = Math.min(ws.columnCount, maxCols);
+    for (let r = 1; r <= height; r += 1) {
+      const row = [];
+      for (let c = 1; c <= width; c += 1) {
+        const value = xlsxCellValue(ws.getCell(r, c).value);
+        row.push(value == null ? '' : String(value));
+      }
+      rows.push(row);
+    }
+    return { name, sheet: ws.name, sheets, rows };
+  }
+
   /** Cell refs of a range ("B2:B6", "Data!B2:B6") or of a name defined in the workbook; or { error }. */
   range(sourceId, ref) {
     const refs = expandRange(ref);

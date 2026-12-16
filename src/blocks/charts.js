@@ -1,3 +1,4 @@
+import { didYouMean } from '../suggest.js';
 import { formatValue, roundForDisplay } from '../text.js';
 
 const ITEMS_DESC = 'list of { label, fact }, or use "series"';
@@ -37,7 +38,9 @@ export const barChart = {
 
     const highlight = new Set([].concat(p.highlight ?? []).map(String));
     for (const h of highlight) {
-      if (!items.some((it) => it.label === h)) ctx.warn('unknown-highlight', `"highlight" names "${h}", which is not a label of the chart.`);
+      if (!items.some((it) => it.label === h)) {
+        ctx.warn('unknown-highlight', `"highlight" names "${h}", which is not a label of the chart.`, `${didYouMean(h, items.map((it) => it.label))}Labels: ${items.map((it) => it.label).join(', ')}.`);
+      }
     }
     const reserve = Math.max(2.6, ...items.map((it) => it.fact.display.length * 0.6 + 0.6));
     const layout = p.layout ?? (ctx.wide ? 'inline' : 'stacked');
@@ -50,9 +53,9 @@ export const barChart = {
         + `<div class="ff-bar" style="--p:${(it.fact.value / max).toFixed(4)}"></div>`
         + `<span class="ff-bar-value">${ctx.factHtml(it.fact)}</span></div></div>`;
     });
-    return (p.title ? `<div class="ff-chart-title">${ctx.text(p.title)}</div>` : '')
+    return (p.title ? `<div class="ff-chart-title"${ctx.prop('title')}>${ctx.text(p.title)}</div>` : '')
       + `<div class="ff-bars ff-bars--${layout}">${rows.join('')}</div>`
-      + (p.note ? `<p class="ff-chart-note">${ctx.text(p.note)}</p>` : '');
+      + (p.note ? `<p class="ff-chart-note"${ctx.prop('note')}>${ctx.text(p.note)}</p>` : '');
   },
 };
 
@@ -107,7 +110,7 @@ export const donut = {
       const fact = ctx.fact(p.center.fact);
       if (fact) {
         center = `<div class="ff-donut-center"><div class="ff-donut-center-value">${ctx.factHtml(fact)}</div>`
-          + (p.center.label ? `<div class="ff-donut-center-label">${ctx.text(p.center.label)}</div>` : '')
+          + (p.center.label ? `<div class="ff-donut-center-label"${ctx.prop('center.label')}>${ctx.text(p.center.label)}</div>` : '')
           + '</div>';
       }
     }
@@ -115,10 +118,10 @@ export const donut = {
       + `<span class="ff-legend-label">${ctx.text(it.label, { numbers: false })}</span>`
       + `<span class="ff-legend-value">${ctx.factHtml(it.fact)}</span></li>`);
 
-    return (p.title ? `<div class="ff-chart-title">${ctx.text(p.title)}</div>` : '')
+    return (p.title ? `<div class="ff-chart-title"${ctx.prop('title')}>${ctx.text(p.title)}</div>` : '')
       + '<div class="ff-donut-wrap"><div class="ff-donut">'
       + `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-90 50 50)">${arcs.join('')}</g></svg>${center}</div>`
       + `<ul class="ff-legend">${legend.join('')}</ul></div>`
-      + (p.note ? `<p class="ff-chart-note">${ctx.text(p.note)}</p>` : '');
+      + (p.note ? `<p class="ff-chart-note"${ctx.prop('note')}>${ctx.text(p.note)}</p>` : '');
   },
 };

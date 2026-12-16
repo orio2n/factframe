@@ -1,4 +1,5 @@
 {
+  "$schema": "../../schema/spec.schema.json",
   "title": "My carousel",
   "description": "LinkedIn carousel in 6 slides: cover, key figure, breakdown, trend, comparison, method and sources. Replace the example data and texts.",
   "format": "linkedin-portrait",

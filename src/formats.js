@@ -1,3 +1,5 @@
+import { didYouMean } from './suggest.js';
+
 // Export formats. Sizes are CSS pixels; `scale` is the device pixel ratio used for PNG.
 // `base` is the slide font-size every block is sized from (in em), `pad` the slide margin.
 export const FORMATS = {
@@ -26,7 +28,7 @@ export const FORMATS = {
 export function getFormat(name) {
   const format = FORMATS[name];
   if (!format) {
-    throw new Error(`Unknown format "${name}". Available formats: ${Object.keys(FORMATS).join(', ')}`);
+    throw new Error(`Unknown format "${name}". ${didYouMean(name, Object.keys(FORMATS))}Available formats: ${Object.keys(FORMATS).join(', ')}.`);
   }
   return { name, ...format };
 }

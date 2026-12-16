@@ -154,6 +154,8 @@ Only use `--force` if the user explicitly asks for it.
 
 `factframe init <folder> --template <name>` copies a template with example data; `get_template` returns the same spec with its data embedded. Templates: `carousel` (LinkedIn, 6 slides), `post` (square, one key figure), `report` (A4, 2 pages). Use `--format` and `--typography` to adapt them. Every value in a template is an example: replace the data, the sources and the texts.
 
+The user and the team can have their own templates: `factframe templates` lists them with their origin. Project templates live in `.factframe/templates/` (shared through git), personal ones in `~/.factframe/templates/`; a project template wins over a personal one of the same name, and both over a built-in one. `factframe template save <spec> <name> [--global] [--description "…"]` saves a spec with its data files and brand kit, and marks its sources as example data (`--keep-sources` keeps them as they are). `factframe template remove <name> [--global]` deletes one: ask the user first. Before saving a team template, check that its data is not confidential.
+
 ## Formats
 
 `linkedin-portrait` 1080×1350 (carousel; post the PDF as a document) · `square` 1080×1080 · `story` 1080×1920 · `slide-16x9` 1920×1080 · `a4-portrait` (PNG ≈ 290 dpi, vector PDF). The `--format` option adapts the same spec.
@@ -161,6 +163,8 @@ Only use `--force` if the user explicitly asks for it.
 Outputs: PNG, PDF and HTML by default; `--svg` (one editable SVG per slide) and `--pptx` (an editable PowerPoint deck) on request, or `outputs` over MCP. In the editable files, text stays text and lines break as in the PNG; they use the fonts installed where they are opened.
 
 ## Brand kit
+
+`factframe brand brand.json --accent "#1B64BE" [--name "Acme"] [--typography corporate] [--logo logo.png]` creates a kit from one color and prints a contrast report: ✖ is an error the linter will raise on the slides (it names a shade that passes), ⚠ a warning for small accent text. It never overwrites an existing file without `--force`.
 
 `"brand": "brand.json"` points to a file that replaces all or part of `brands/default.json`: `colors` (`background`, `surface`, `text`, `muted`, `line`, `accent`, `onAccent`, `track`, `dim`, `series`), `dark`, `typography` (a preset name or object, as above), `fontFiles`, `logo` (path relative to the brand file). Run `lint` again after any color change: it checks contrast.
 

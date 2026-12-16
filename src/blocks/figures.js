@@ -13,8 +13,8 @@ export const bigNumber = {
     const label = p.label ?? fact.label;
     return (p.icon ? `<div class="ff-big-icon">${ctx.icon(p.icon)}</div>` : '')
       + `<div class="ff-big-value">${ctx.factHtml(fact)}</div>`
-      + (label ? `<div class="ff-big-label">${ctx.text(label)}</div>` : '')
-      + (p.context ? `<p class="ff-big-context">${ctx.text(p.context)}</p>` : '');
+      + (label ? `<div class="ff-big-label"${ctx.prop('label')}>${ctx.text(label)}</div>` : '')
+      + (p.context ? `<p class="ff-big-context"${ctx.prop('context')}>${ctx.text(p.context)}</p>` : '');
   },
 };
 
@@ -26,13 +26,13 @@ export const statGrid = {
     columns: { type: 'number', desc: 'number of columns (default 2, or 3 for three figures)' },
   },
   render(p, ctx) {
-    const items = (Array.isArray(p.items) ? p.items : []).map((it) => ({ ...it, fact: ctx.fact(it.fact) })).filter((it) => it.fact);
+    const items = (Array.isArray(p.items) ? p.items : []).map((it, index) => ({ ...it, index, fact: ctx.fact(it.fact) })).filter((it) => it.fact);
     if (items.length > 6) ctx.warn('too-many-items', `${items.length} figures in the grid: past 6, none stands out.`, 'Keep the figures that carry the message.');
     const columns = p.columns ?? (items.length === 3 ? 3 : items.length === 1 ? 1 : 2);
     return `<div class="ff-stats" style="--cols:${columns}">${items.map((it) => '<div class="ff-stat">'
       + (it.icon ? `<div class="ff-stat-icon">${ctx.icon(it.icon)}</div>` : '')
       + `<div class="ff-stat-value">${ctx.factHtml(it.fact)}</div>`
-      + `<div class="ff-stat-label">${ctx.text(it.label ?? it.fact.label ?? '')}</div></div>`).join('')}</div>`;
+      + `<div class="ff-stat-label"${ctx.prop(`items.${it.index}.label`)}>${ctx.text(it.label ?? it.fact.label ?? '')}</div></div>`).join('')}</div>`;
   },
 };
 
@@ -51,9 +51,9 @@ export const comparison = {
       const fact = s.fact ? ctx.fact(s.fact) : null;
       return `<div class="ff-compare-card${p.highlight === key ? ' is-hi' : ''}">`
         + (s.icon ? `<div class="ff-compare-icon">${ctx.icon(s.icon)}</div>` : '')
-        + (s.title ? `<div class="ff-compare-title">${ctx.text(s.title, { numbers: false })}</div>` : '')
+        + (s.title ? `<div class="ff-compare-title"${ctx.prop(`${key}.title`)}>${ctx.text(s.title, { numbers: false })}</div>` : '')
         + (fact ? `<div class="ff-compare-value">${ctx.factHtml(fact)}</div>` : '')
-        + (s.text ? `<div class="ff-compare-text">${ctx.text(s.text)}</div>` : '')
+        + (s.text ? `<div class="ff-compare-text"${ctx.prop(`${key}.text`)}>${ctx.text(s.text)}</div>` : '')
         + '</div>';
     };
     const l = p.left?.fact ? ctx.fact(p.left.fact) : null;
@@ -61,7 +61,7 @@ export const comparison = {
     if (l && r && (l.unit ?? '') !== (r.unit ?? '')) {
       ctx.warn('mixed-units', `The two sides do not share a unit (${l.unit || 'no unit'} / ${r.unit || 'no unit'}).`, 'Only compare figures of the same kind.');
     }
-    return `<div class="ff-compare">${side(p.left, 'left')}<div class="ff-compare-vs">${ctx.text(p.vs ?? 'vs', { numbers: false })}</div>${side(p.right, 'right')}</div>`;
+    return `<div class="ff-compare">${side(p.left, 'left')}<div class="ff-compare-vs"${ctx.prop('vs')}>${ctx.text(p.vs ?? 'vs', { numbers: false })}</div>${side(p.right, 'right')}</div>`;
   },
 };
 
@@ -99,7 +99,7 @@ export const pictogram = {
     return `<div class="ff-picto${row ? ' ff-picto--row' : ''}">`
       + `<div class="ff-dots" style="--cols:${cols}" role="img" aria-label="${fact.display}">${cells.join('')}</div>`
       + `<div class="ff-picto-text"><div class="ff-picto-value">${ctx.factHtml(fact)}</div>`
-      + (label ? `<div class="ff-picto-label">${ctx.text(label)}</div>` : '')
+      + (label ? `<div class="ff-picto-label"${ctx.prop('label')}>${ctx.text(label)}</div>` : '')
       + '</div></div>';
   },
 };

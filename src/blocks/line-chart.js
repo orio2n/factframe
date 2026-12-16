@@ -1,3 +1,4 @@
+import { didYouMean } from '../suggest.js';
 import { formatValue } from '../text.js';
 
 const MAX_LINES = 4;
@@ -153,7 +154,9 @@ export const lineChart = {
     }
     const highlight = new Set([].concat(p.highlight ?? []).map(String));
     for (const h of highlight) {
-      if (!lines.some((l) => l.name === h)) ctx.warn('unknown-highlight', `"highlight" names "${h}", which is not the name of a line.`);
+      if (!lines.some((l) => l.name === h)) {
+        ctx.warn('unknown-highlight', `"highlight" names "${h}", which is not the name of a line.`, `${didYouMean(h, lines.map((l) => l.name))}Lines: ${lines.map((l) => l.name).join(', ')}.`);
+      }
     }
     const dim = (line) => highlight.size > 0 && !highlight.has(line.name);
 
@@ -255,12 +258,12 @@ export const lineChart = {
     });
 
     const head = showAll || show === 'ends' ? 1.3 : 0.5;
-    return (p.title ? `<div class="ff-chart-title">${ctx.text(p.title)}</div>` : '')
+    return (p.title ? `<div class="ff-chart-title"${ctx.prop('title')}>${ctx.text(p.title)}</div>` : '')
       + `<div class="ff-lc" style="--h:${H.toFixed(2)}em;--gl:${gutterL.toFixed(2)}em;--gr:${gutterR.toFixed(2)}em;--head:${head}em">`
       + `<div class="ff-lc-plot">${grid.join('')}`
       + `<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${svg.join('')}</svg>`
       + `${marks.join('')}${endLabels.join('')}</div>`
       + `<div class="ff-lc-xaxis">${xLabels.join('')}</div></div>`
-      + (p.note ? `<p class="ff-chart-note">${ctx.text(p.note)}</p>` : '');
+      + (p.note ? `<p class="ff-chart-note"${ctx.prop('note')}>${ctx.text(p.note)}</p>` : '');
   },
 };
