@@ -6,6 +6,9 @@ All notable changes to factframe are listed here. The format follows [Keep a Cha
 
 ### Added
 
+- `table` block: row labels and up to 5 columns of figures, each cell read from its source; one column can be drawn as bars; rows can be sorted and highlighted.
+- `ranking` block: items in order with their rank and a bar; with `previous`, the places gained or lost since an earlier period; `top`, `order: "asc"` and shared ranks for ties.
+- Source notes list the values used only in calculations (formula inputs, earlier ranks) in their own section, so a computed figure can be traced back to its cells.
 - Claude Code plugin commands: `/factframe:new`, `carousel`, `post`, `report`, `ideas`, `check`, `adapt`, `export`, `brand`, `template`, `studio` and `sources`, each running a whole task from one line.
 - Personal and team templates: `factframe template save <spec> <name>` copies a spec with its data files, brand kit, logo and fonts into `.factframe/templates/` (the project, shared through git) or `~/.factframe/templates/` (`--global`), with its sources marked as example data; `factframe template remove`; `factframe templates` and `init --template` find them.
 - `factframe brand <file> --accent <#hex>`: a brand kit derived from one color (light and dark palettes, chart series, text on accent), with a contrast report that names a passing shade when a check fails.

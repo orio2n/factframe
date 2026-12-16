@@ -217,6 +217,20 @@ export class FactStore {
     return this.finish(fact, def);
   }
 
+  /** Labels given as a list, or read from a range of a table source. Returns null once an error is reported. */
+  labels(source, labels, where, what = 'Labels') {
+    if (Array.isArray(labels)) return labels.map(String);
+    const found = this.registry.range(source, labels);
+    if (found.error) {
+      this.issues.error('invalid-series', `${what}: ${found.error}`, where);
+      return null;
+    }
+    return found.refs.map((r) => {
+      const c = this.registry.cell(source, r);
+      return c.error ? '' : c.raw;
+    });
+  }
+
   /** A series read from cell ranges: { source, labels: "A2:A6" | [..], values: "B2:B6", unit, ... } */
   series(def, where) {
     if (!def || typeof def !== 'object' || !def.source || !def.values) {
@@ -229,22 +243,8 @@ export class FactStore {
       return [];
     }
     const valueRefs = values.refs;
-    let labels;
-    if (Array.isArray(def.labels)) {
-      labels = def.labels.map(String);
-    } else if (def.labels) {
-      const found = this.registry.range(def.source, def.labels);
-      if (found.error) {
-        this.issues.error('invalid-series', `Labels of the series: ${found.error}`, where);
-        return [];
-      }
-      labels = found.refs.map((r) => {
-        const c = this.registry.cell(def.source, r);
-        return c.error ? '' : c.raw;
-      });
-    } else {
-      labels = valueRefs.map(() => '');
-    }
+    const labels = def.labels ? this.labels(def.source, def.labels, where, 'Labels of the series') : valueRefs.map(() => '');
+    if (!labels) return [];
     if (labels.length !== valueRefs.length) {
       this.issues.error('invalid-series', `The series has ${labels.length} labels for ${valueRefs.length} values.`, where);
       return [];
@@ -264,9 +264,10 @@ export class FactStore {
     }));
   }
 
-  markUsed(fact, slide) {
-    const entry = this.used.get(fact.id) ?? { fact, slides: new Set() };
-    entry.slides.add(slide);
+  /** Record that a fact is shown on a slide, or only used there to compute what is shown (shown: false). */
+  markUsed(fact, slide, shown = true) {
+    const entry = this.used.get(fact.id) ?? { fact, slides: new Set(), inputSlides: new Set() };
+    (shown ? entry.slides : entry.inputSlides).add(slide);
     this.used.set(fact.id, entry);
   }
 }

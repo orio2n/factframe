@@ -50,6 +50,22 @@ const DEFS = {
     },
     additionalProperties: false,
   },
+  previousSeries: {
+    type: 'object',
+    description: 'Values of the previous period, read from cell ranges. Source, labels and display default to those of "series".',
+    required: ['values'],
+    properties: {
+      source: str('Id of the source in "sources" (default: the source of "series").'),
+      labels: { description: 'Range of the labels, or a list (default: the labels of "series").', anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
+      values: str('Range of the values: "C2:C11", or a name defined in the workbook.'),
+      unit: str('Unit of the values.'),
+      decimals: { type: 'integer', minimum: 0, maximum: 6 },
+      scale: { type: 'number' },
+      prefix: { type: 'string' },
+      sign: { type: 'boolean' },
+    },
+    additionalProperties: false,
+  },
   icon: {
     description: 'A Lucide icon name; find names with "factframe icons <words>".',
     anyOf: [{ enum: iconNames() }, { type: 'string' }],
@@ -66,6 +82,22 @@ const ITEMS = {
   'steps.items': { type: 'object', required: ['title'], properties: { title: { type: 'string' }, text: { type: 'string' }, icon: { $ref: '#/definitions/icon' } }, additionalProperties: false },
   'timeline.items': { type: 'object', required: ['date', 'title'], properties: { date: { type: 'string' }, title: { type: 'string' }, text: { type: 'string' } }, additionalProperties: false },
   'text.items': { anyOf: [{ type: 'string' }, { type: 'object', required: ['text'], properties: { text: { type: 'string' }, icon: { $ref: '#/definitions/icon' } }, additionalProperties: false }] },
+  'table.columns': {
+    type: 'object',
+    required: ['label'],
+    properties: {
+      label: str('Heading of the column ("2026").'),
+      values: str('Range of the values, one per row: "B2:B7", or a name defined in the workbook.'),
+      facts: { type: 'array', description: 'One fact per row instead of a range; null for a cell without data.', items: { anyOf: [{ $ref: '#/definitions/factRef' }, { type: 'null' }] } },
+      source: str('Id of the source of this column (default: the table\'s "source").'),
+      unit: str('Unit of the values.'),
+      decimals: { type: 'integer', minimum: 0, maximum: 6 },
+      scale: { type: 'number' },
+      prefix: { type: 'string' },
+      sign: { type: 'boolean' },
+    },
+    additionalProperties: false,
+  },
   'line-chart.lines': {
     type: 'object',
     required: ['name'],
@@ -87,7 +119,7 @@ function propSchema(block, name, prop) {
     case 'boolean': return with$({ type: 'boolean' });
     case 'enum': return with$({ enum: prop.values });
     case 'fact': return with$({ $ref: '#/definitions/factRef' });
-    case 'series': return with$({ $ref: '#/definitions/series' });
+    case 'series': return with$({ $ref: name === 'previous' ? '#/definitions/previousSeries' : '#/definitions/series' });
     case 'source': return with$({ type: 'string' });
     case 'icon': return with$({ $ref: '#/definitions/icon' });
     case 'labels': return with$({ anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] });
@@ -96,7 +128,7 @@ function propSchema(block, name, prop) {
       return with$(known ?? { type: 'object' });
     }
     case 'array': {
-      if (name === 'items' && ['bar-chart', 'donut', 'line-chart'].includes(block)) return with$({ $ref: '#/definitions/chartItems' });
+      if (name === 'items' && ['bar-chart', 'donut', 'line-chart', 'ranking'].includes(block)) return with$({ $ref: '#/definitions/chartItems' });
       const items = ITEMS[`${block}.${name}`];
       return with$({ type: 'array', ...(items ? { items } : {}) });
     }

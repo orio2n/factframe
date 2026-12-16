@@ -43,7 +43,7 @@ A source can also carry its table in `data`: a list of rows (`[["mode", "share"]
 
 **In texts**, a figure is written `{{id}}` and `**word**` emphasizes. Never type a statistic by hand: the linter flags it (`hard-number`). Years and small counts ("3 levers") are fine.
 
-**Series.** `bar-chart`, `line-chart` and `donut` can read a whole range: `"series": { "source": "survey", "labels": "A2:A6", "values": "B2:B6", "unit": "%" }`.
+**Series.** `bar-chart`, `line-chart`, `donut` and `ranking` can read a whole range: `"series": { "source": "survey", "labels": "A2:A6", "values": "B2:B6", "unit": "%" }`.
 
 **Several lines.** `line-chart` takes 2 to 4 named lines covering the same periods:
 
@@ -56,6 +56,29 @@ A source can also carry its table in `data`: a list of rows (`[["mode", "share"]
 ```
 
 Each line is named and valued at its end (no legend). `show` picks the values printed: `ends` (first and last, the default for one line), `last` (the default for several), `all` (up to 12 points) or `none`. When the periods are numbers (years), they are spaced in proportion, so a gap in the years shows.
+
+**Tables.** `table` shows row labels and 1 to 5 columns; every cell is read from the source, so each value is traced like a fact:
+
+```json
+{ "type": "table", "title": "Share who agree, %", "source": "survey", "labels": "A2:A5", "header": "Statement",
+  "columns": [
+    { "label": "Employees", "values": "B2:B5", "unit": "%" },
+    { "label": "Managers",  "values": "C2:C5", "unit": "%" }
+  ],
+  "bars": "Managers", "sort": "desc", "highlight": "Team cohesion has worsened" }
+```
+
+A column reads a range (`values`), or lists one fact per row (`facts: ["a", "b", null]`, null for a cell without data). Each column has its own `unit`, `decimals`, `scale`, `sign`. `bars` draws one column as bars from zero. `sort` orders the rows by `sortBy` (a column label; default: the bars column, else the first). Keep 12 rows and 4 columns at most on a portrait slide (6 columns on a wide one).
+
+**Rankings.** `ranking` orders items by value, shows their rank and a bar, and with `previous` the places gained or lost since an earlier period:
+
+```json
+{ "type": "ranking", "title": "Most valued benefits, % of employees",
+  "series": { "source": "benefits", "labels": "A2:A7", "values": "B2:B7", "unit": "%" },
+  "previous": { "values": "C2:C7" }, "top": 5 }
+```
+
+`previous` reads like `series` (same source, labels and unit unless given). Equal values share a rank (1, 2, 2, 4). `order: "asc"` when the lowest value ranks first (a time, a price). `top` keeps the first N; the others still count for the ranks. `bars: false` removes the bars; `newLabel` replaces "new" for an item absent from the previous period (`"nouveau"` in French). Say what the arrows mean in `note`. The values of the previous period are listed in the source notes as values used in calculations.
 
 **Slides.** `tone`: `default`, `accent` (cover) or `dark` (closing). `valign`: `auto` by default (title at the top, the rest centered), `top`, `center`, `bottom`, `between`. The footer (the slide's sources, author, page number) is automatic.
 
@@ -73,6 +96,8 @@ Run `factframe blocks` for the exact properties.
 | A change over 2 or 3 periods | `bar-chart` with periods in order (`sort: "none"`), or `comparison` |
 | Two groups, or before/after | `comparison` |
 | 2 to 6 key figures of equal weight | `stat-grid` |
+| Several figures per item that the reader looks up (by region, by group, by year) | `table` (`bars` on the column that carries the message) |
+| An order, and who moved up or down | `ranking` (`previous` for the places gained or lost) |
 | A process | `steps` |
 | A chronology | `timeline` |
 | A testimony | `quote` (with `source`) |

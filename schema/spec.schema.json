@@ -440,13 +440,15 @@
                     "bar-chart",
                     "line-chart",
                     "donut",
+                    "table",
+                    "ranking",
                     "comparison",
                     "steps",
                     "timeline",
                     "quote",
                     "sources"
                   ],
-                  "description": "title: Slide title, with optional kicker and subtitle. Wrap a word in **…** to color it with the accent.\ntext: Paragraph or bullet list. Figures are written {{id}}.\ncallout: Key takeaway box: one strong sentence, on an accent or surface background.\nbig-number: One key figure, very large, with the sentence that explains it. One per slide.\nstat-grid: Grid of 2 to 6 key figures with their labels.\npictogram: Grid of dots filled to a proportion (\"54 people out of 100\"). Speaks louder than a bare percentage.\nbar-chart: Horizontal bars from zero, with the value at the tip of each bar. Compares quantities across categories.\nline-chart: Lines showing how 1 to 4 measures change over time. Each line is named and valued at its end, so no legend is needed.\ndonut: Donut showing a whole split into 2 to 6 parts, with a legend carrying the values. Checks that the % add up to 100.\ncomparison: Side-by-side comparison (A vs B, before/after). Each side: { title, fact?, text?, icon? }.\nsteps: Numbered process (2 to 6 steps).\ntimeline: Vertical timeline (dates, titles, short texts).\nquote: Quotation. When it comes from a document, \"source\" links it to an entry of \"sources\".\nsources: Full list of the infographic's sources (put it on the last slide of a carousel)."
+                  "description": "title: Slide title, with optional kicker and subtitle. Wrap a word in **…** to color it with the accent.\ntext: Paragraph or bullet list. Figures are written {{id}}.\ncallout: Key takeaway box: one strong sentence, on an accent or surface background.\nbig-number: One key figure, very large, with the sentence that explains it. One per slide.\nstat-grid: Grid of 2 to 6 key figures with their labels.\npictogram: Grid of dots filled to a proportion (\"54 people out of 100\"). Speaks louder than a bare percentage.\nbar-chart: Horizontal bars from zero, with the value at the tip of each bar. Compares quantities across categories.\nline-chart: Lines showing how 1 to 4 measures change over time. Each line is named and valued at its end, so no legend is needed.\ndonut: Donut showing a whole split into 2 to 6 parts, with a legend carrying the values. Checks that the % add up to 100.\ntable: A table of figures: row labels and 1 to 5 columns, every cell read from its source. One column can be drawn as bars.\nranking: A ranking: items in order of their value, with their rank, a bar, and the places gained or lost since a previous period.\ncomparison: Side-by-side comparison (A vs B, before/after). Each side: { title, fact?, text?, icon? }.\nsteps: Numbered process (2 to 6 steps).\ntimeline: Vertical timeline (dates, titles, short texts).\nquote: Quotation. When it comes from a document, \"source\" links it to an entry of \"sources\".\nsources: Full list of the infographic's sources (put it on the last slide of a carousel)."
                 }
               },
               "allOf": [
@@ -1064,6 +1066,245 @@
                   "if": {
                     "properties": {
                       "type": {
+                        "const": "table"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "description": "A table of figures: row labels and 1 to 5 columns, every cell read from its source. One column can be drawn as bars.",
+                    "required": [
+                      "labels",
+                      "columns"
+                    ],
+                    "properties": {
+                      "type": {
+                        "const": "table"
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "what the table shows, unit included"
+                      },
+                      "source": {
+                        "type": "string",
+                        "description": "id of the table source the ranges are read from"
+                      },
+                      "labels": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ],
+                        "description": "row labels: a range of the source (\"A2:A7\") or a list"
+                      },
+                      "header": {
+                        "type": "string",
+                        "description": "heading of the label column (\"Department\")"
+                      },
+                      "columns": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "label"
+                          ],
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "description": "Heading of the column (\"2026\")."
+                            },
+                            "values": {
+                              "type": "string",
+                              "description": "Range of the values, one per row: \"B2:B7\", or a name defined in the workbook."
+                            },
+                            "facts": {
+                              "type": "array",
+                              "description": "One fact per row instead of a range; null for a cell without data.",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/definitions/factRef"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "source": {
+                              "type": "string",
+                              "description": "Id of the source of this column (default: the table's \"source\")."
+                            },
+                            "unit": {
+                              "type": "string",
+                              "description": "Unit of the values."
+                            },
+                            "decimals": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 6
+                            },
+                            "scale": {
+                              "type": "number"
+                            },
+                            "prefix": {
+                              "type": "string"
+                            },
+                            "sign": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "description": "list of { label, values: \"B2:B7\" (or facts: [ids]), unit?, decimals?, scale?, sign?, prefix?, source? }"
+                      },
+                      "bars": {
+                        "type": "string",
+                        "description": "label of a column to draw as bars from zero (values of 0 or more)"
+                      },
+                      "highlight": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ],
+                        "description": "row label (or list) to emphasize"
+                      },
+                      "sort": {
+                        "enum": [
+                          "none",
+                          "desc",
+                          "asc"
+                        ],
+                        "description": "order of the rows by the \"sortBy\" column; keep \"none\" for ordered rows (years, brackets)"
+                      },
+                      "sortBy": {
+                        "type": "string",
+                        "description": "label of the column to sort by (default: the bars column, else the first one)"
+                      },
+                      "note": {
+                        "type": "string",
+                        "description": "reading note under the table"
+                      },
+                      "align": {
+                        "enum": [
+                          "left",
+                          "center"
+                        ],
+                        "description": "Text alignment of the block (center for a cover, for example)."
+                      },
+                      "comment": {
+                        "type": "string",
+                        "description": "A note for the authors; not shown."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "ranking"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "description": "A ranking: items in order of their value, with their rank, a bar, and the places gained or lost since a previous period.",
+                    "required": [],
+                    "properties": {
+                      "type": {
+                        "const": "ranking"
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "what is ranked, unit included"
+                      },
+                      "items": {
+                        "$ref": "#/definitions/chartItems",
+                        "description": "list of { label, fact }, or use \"series\""
+                      },
+                      "series": {
+                        "$ref": "#/definitions/series",
+                        "description": "{ source, labels: \"A2:A11\", values: \"B2:B11\", unit? } read straight from the table"
+                      },
+                      "previous": {
+                        "$ref": "#/definitions/previousSeries",
+                        "description": "values of the previous period, { source?, labels?, values }: shows the places gained or lost (labels default to the series labels)"
+                      },
+                      "order": {
+                        "enum": [
+                          "desc",
+                          "asc"
+                        ],
+                        "description": "\"asc\" when the lowest value ranks first (a time, a price)"
+                      },
+                      "top": {
+                        "type": "number",
+                        "description": "show only the first N items"
+                      },
+                      "highlight": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ],
+                        "description": "label (or list) to emphasize"
+                      },
+                      "bars": {
+                        "type": "boolean",
+                        "description": "draw a bar under each item (default true)"
+                      },
+                      "newLabel": {
+                        "type": "string",
+                        "description": "shown for an item absent from the previous period (default \"new\")"
+                      },
+                      "note": {
+                        "type": "string",
+                        "description": "reading note under the ranking"
+                      },
+                      "align": {
+                        "enum": [
+                          "left",
+                          "center"
+                        ],
+                        "description": "Text alignment of the block (center for a cover, for example)."
+                      },
+                      "comment": {
+                        "type": "string",
+                        "description": "A note for the authors; not shown."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
                         "const": "comparison"
                       }
                     },
@@ -1493,6 +1734,56 @@
         "values": {
           "type": "string",
           "description": "Range of the values: \"B2:B6\", or a name defined in the workbook."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit of the values."
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "scale": {
+          "type": "number"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "sign": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "previousSeries": {
+      "type": "object",
+      "description": "Values of the previous period, read from cell ranges. Source, labels and display default to those of \"series\".",
+      "required": [
+        "values"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Id of the source in \"sources\" (default: the source of \"series\")."
+        },
+        "labels": {
+          "description": "Range of the labels, or a list (default: the labels of \"series\").",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "values": {
+          "type": "string",
+          "description": "Range of the values: \"C2:C11\", or a name defined in the workbook."
         },
         "unit": {
           "type": "string",

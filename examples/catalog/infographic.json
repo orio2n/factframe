@@ -27,6 +27,11 @@
       "title": "Acme Hybrid Work Survey 2019–2026 — work modes over time (fictional survey)",
       "short": "Acme survey 2019–2026 (fictional data)",
       "file": "../hybrid-work-survey/data/trend.csv"
+    },
+    "benefits": {
+      "title": "Acme Hybrid Work Survey 2025–2026 — most valued benefits (fictional survey)",
+      "short": "Acme survey 2025–2026 (fictional data)",
+      "file": "../hybrid-work-survey/data/benefits.csv"
     }
   },
   "facts": {
@@ -144,6 +149,63 @@
               "text": "The debate moves from attendance to cohesion."
             }
           ]
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "type": "title",
+          "size": "m",
+          "kicker": "table · bars in one column",
+          "title": "A table when every figure matters"
+        },
+        {
+          "type": "table",
+          "title": "Share who agree, % of respondents",
+          "source": "perception",
+          "labels": "A2:A5",
+          "header": "Statement",
+          "columns": [
+            {
+              "label": "Employees",
+              "values": "B2:B5",
+              "unit": "%"
+            },
+            {
+              "label": "Managers",
+              "values": "C2:C5",
+              "unit": "%"
+            }
+          ],
+          "bars": "Managers",
+          "sort": "desc",
+          "highlight": "Team cohesion has worsened"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "type": "title",
+          "size": "m",
+          "kicker": "ranking · places gained or lost",
+          "title": "A ranking that shows who moved"
+        },
+        {
+          "type": "ranking",
+          "title": "Most valued benefits, % of employees",
+          "series": {
+            "source": "benefits",
+            "labels": "A2:A7",
+            "values": "B2:B7",
+            "unit": "%"
+          },
+          "previous": {
+            "values": "C2:C7"
+          },
+          "top": 5,
+          "note": "Arrows: places gained or lost since 2025."
         }
       ]
     },

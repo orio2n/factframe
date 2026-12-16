@@ -431,13 +431,15 @@ const SKELETONS = {
   'bar-chart': (f) => ({ type: 'bar-chart', title: 'What is measured, in which unit', items: f.slice(0, 3).map((fact) => ({ label: fact, fact })) }),
   'line-chart': (f) => ({ type: 'line-chart', title: 'What is measured, in which unit', items: f.slice(0, 3).map((fact) => ({ label: fact, fact })) }),
   donut: (f) => ({ type: 'donut', title: 'The parts of the whole', items: f.slice(0, 3).map((fact) => ({ label: fact, fact })) }),
+  table: (f) => ({ type: 'table', title: 'What the table shows, in which unit', labels: f.slice(0, 3), columns: [{ label: 'Value', facts: f.slice(0, 3) }] }),
+  ranking: (f) => ({ type: 'ranking', title: 'What is ranked, in which unit', items: f.slice(0, 3).map((fact) => ({ label: fact, fact })) }),
   comparison: (f) => ({ type: 'comparison', left: { title: 'Before', fact: f[0] }, right: { title: 'After', fact: f[1] ?? f[0] } }),
   steps: () => ({ type: 'steps', items: [{ title: 'First step' }, { title: 'Second step' }, { title: 'Third step' }] }),
   timeline: () => ({ type: 'timeline', items: [{ date: '2024', title: 'First milestone' }, { date: '2026', title: 'Second milestone' }] }),
   quote: () => ({ type: 'quote', text: 'A quotation, word for word.', author: 'Name' }),
   sources: () => ({ type: 'sources' }),
 };
-const NEEDS_FACTS = new Set(['big-number', 'stat-grid', 'pictogram', 'bar-chart', 'line-chart', 'donut', 'comparison']);
+const NEEDS_FACTS = new Set(['big-number', 'stat-grid', 'pictogram', 'bar-chart', 'line-chart', 'donut', 'table', 'ranking', 'comparison']);
 
 function editPanel() {
   const { slide: s, block: b } = state.sel;

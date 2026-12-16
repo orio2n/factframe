@@ -225,6 +225,8 @@ export async function compile(input, options = {}) {
   for (const id of Object.keys(spec.facts ?? {})) {
     if (!store.used.has(id)) issues.info('unused-fact', `Fact "${id}" is declared but never shown.`, { path: `facts.${id}` });
   }
+  const sorted = (set) => [...set].sort((a, b) => a - b);
+  const used = [...store.used.values()];
 
   const css = await readFile(path.join(HERE, 'styles.css'), 'utf8');
   const title = spec.title ?? (file ? path.basename(file, '.json') : 'Infographic');
@@ -255,7 +257,9 @@ ${slidesHtml.join('\n')}
     sources: spec.sources ?? {},
     downloads: Object.fromEntries(registry.downloads),
     sourcesUsed: [...sourcesUsed],
-    factsUsed: [...store.used.values()].map(({ fact, slides: on }) => ({ ...fact, slides: [...on].sort((a, b) => a - b) })),
+    // Facts shown on the slides, and facts only used to compute what is shown (formula inputs, earlier ranks).
+    factsUsed: used.filter((u) => u.slides.size).map(({ fact, slides: on }) => ({ ...fact, slides: sorted(on) })),
+    factsInputs: used.filter((u) => !u.slides.size).map(({ fact, inputSlides }) => ({ ...fact, slides: sorted(inputSlides) })),
     // Every declared fact, shown or not, as resolved (for the studio).
     factsDeclared: Object.keys(spec.facts ?? {}).map((id) => store.cache.get(id)).filter(Boolean),
   };
@@ -271,10 +275,15 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
     error: (code, message, hint) => issues.error(code, message, { ...where, hint }),
     warn: (code, message, hint) => issues.warn(code, message, { ...where, hint }),
 
-    use(fact) {
+    /**
+     * Mark a fact as shown on this slide (or, with shown: false, only used to compute what is shown), and
+     * the inputs of a formula as used: the source notes then trace a computed figure back to its cells.
+     */
+    use(fact, { shown = true } = {}) {
       if (!fact) return;
-      store.markUsed(fact, slideNo);
+      store.markUsed(fact, slideNo, shown);
       for (const id of fact.sourceIds ?? []) slideSources.add(id);
+      for (const input of fact.inputs ?? []) ctx.use(input, { shown: false });
     },
 
     hasSource: (id) => Boolean(spec.sources?.[id]),
@@ -313,8 +322,11 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
         .replace(/\n/g, '<br>');
     },
 
-    /** Items of a chart: from "series" (cell ranges) or "items" ([{ label, fact }]). */
-    items(props) {
+    /**
+     * Items of a chart: from "series" (cell ranges) or "items" ([{ label, fact }]). With use: false, the
+     * block marks which items it shows itself.
+     */
+    items(props, { use = true } = {}) {
       let items = [];
       if (props.series) {
         items = store.series(props.series, where);
@@ -330,9 +342,22 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
         ctx.error('missing-prop', 'Expected "items" (a list of { label, fact }) or "series" (a range of cells).');
       }
       items = items.filter((it) => it.fact?.ok);
-      items.forEach((it) => ctx.use(it.fact));
+      if (use) items.forEach((it) => ctx.use(it.fact));
       return items;
     },
+
+    /**
+     * Values read from a range ({ source, labels, values, unit… }), one fact per cell, in order. Cells that
+     * fail are kept as null so rows stay aligned; their error is already reported.
+     */
+    series(def, { shown = true } = {}) {
+      const items = store.series(def, where);
+      for (const it of items) if (it.fact?.ok) ctx.use(it.fact, { shown }); else it.fact = null;
+      return items;
+    },
+
+    /** Row labels: a list, or a range of a table source. Null once an error is reported. */
+    labels: (source, labels, what) => store.labels(source, labels, where, what),
 
     /** Charts must not mix units. */
     checkUnits(items) {

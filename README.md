@@ -156,7 +156,7 @@ The full reference (blocks, typography, icons, design rules, linter fixes) is in
 | | |
 |---|---|
 | **Formats** | LinkedIn carousel / Instagram portrait (1080×1350), square post, story (1080×1920), 16:9 slide, printable A4 |
-| **Blocks** | `title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `line-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources` |
+| **Blocks** | `title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `line-chart` · `donut` · `table` · `ranking` · `comparison` · `steps` · `timeline` · `quote` · `sources` |
 | **Typography** | 16 open-source font families in 11 presets: modern, corporate, editorial, newsroom, tech, startup, playful, luxury, impact, institutional, minimal |
 | **Icons** | About 2,200 [Lucide](https://lucide.dev) icons, found by theme with `factframe icons` |
 | **Templates** | `carousel` (LinkedIn, 6 slides), `post` (one key figure), `report` (A4, 2 pages), plus your own and your team's |
@@ -236,7 +236,8 @@ The SVG and PowerPoint exports are drawn from the page as the browser laid it ou
 - [x] Live preview and visual editor (studio)
 - [x] Plugin commands, team templates and brand kits from one color
 - [ ] Hosted MCP server, to use factframe from claude.ai or ChatGPT without installing anything
-- [ ] Maps, rankings and table blocks
+- [x] Table and ranking blocks
+- [ ] Map block
 - [ ] Figma plugin
 - [ ] Bridge to HyperFrames to animate an infographic
 

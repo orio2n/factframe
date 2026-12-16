@@ -114,6 +114,43 @@ strong { font-weight: 700; }
 .ff-bars--inline .ff-bar-row { display: grid; grid-template-columns: var(--label-w, 30%) minmax(0, 1fr); align-items: center; gap: .8em; }
 .ff-bars--inline .ff-bar-label { margin: 0; text-align: right; }
 
+/* table: one grid; each row is a subgrid, so the columns line up and a row can carry a background */
+.ff-table { display: grid; font-size: .9em; line-height: 1.2; }
+.ff-tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: .55em 0; border-bottom: 1px solid var(--ff-line); }
+.ff-tr--head { align-items: end; padding: 0 0 .5em; border-bottom: .08em solid var(--ff-text); }
+.ff-td, .ff-th { min-width: 0; padding: 0 .5em; }
+.ff-th { font-size: .84em; font-weight: 650; line-height: 1.15; color: var(--ff-muted); }
+.ff-td-num { text-align: right; white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ff-td-bar { display: flex; align-items: center; gap: .45em; }
+.ff-td-bar .ff-bar { height: .8em; }
+.ff-td-bar .ff-bar-value { font-size: 1em; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ff-td-empty { color: var(--ff-muted); }
+.ff-tr.is-hi { border-radius: .25em; background: var(--ff-track); }
+.ff-tr.is-hi .ff-td, .ff-tr.is-hi .ff-bar-value { font-weight: 750; }
+.ff-tr.is-dim .ff-bar { background: var(--ff-dim); }
+
+/* ranking: rank, label and value on one line, a thin bar under them, the places gained or lost on the right */
+.ff-ranking { display: flex; flex-direction: column; gap: .85em; }
+.ff-rank-row { display: grid; grid-template-columns: 1.7em minmax(0, 1fr); align-items: center; gap: .7em; }
+.ff-ranking.has-move .ff-rank-row { grid-template-columns: 1.7em minmax(0, 1fr) 2.4em; }
+.ff-rank-no {
+  font-family: var(--ff-font-numbers); font-weight: var(--ff-number-weight); font-variation-settings: var(--ff-number-variation);
+  font-variant-numeric: lining-nums tabular-nums; font-size: 1.45em; line-height: 1; text-align: center; color: var(--ff-muted);
+}
+.ff-rank-row.is-hi .ff-rank-no { color: var(--ff-accent); }
+.ff-rank-line { display: flex; align-items: baseline; justify-content: space-between; gap: .8em; }
+.ff-rank-label { min-width: 0; font-size: .95em; line-height: 1.2; }
+.ff-rank-value { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ff-rank-row.is-hi .ff-rank-label { font-weight: 700; }
+.ff-rank-row.is-dim .ff-rank-value { font-weight: 550; color: var(--ff-muted); }
+.ff-rank-track { height: .42em; margin-top: .35em; border-radius: .21em; background: var(--ff-line); }
+.ff-rank-bar { height: 100%; width: calc(100% * var(--p)); border-radius: .21em; background: var(--ff-series-1); }
+.ff-rank-row.is-dim .ff-rank-bar { background: var(--ff-dim); }
+.ff-rank-move { display: flex; align-items: center; justify-content: flex-end; gap: .1em; font-size: .8em; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ff-muted); }
+.ff-rank-move.is-up { color: var(--ff-text); }
+.ff-rank-icon { width: 1.05em; height: 1.05em; }
+.ff-rank-move.is-new { font-family: var(--ff-font-kicker); font-size: .66em; letter-spacing: .05em; text-transform: uppercase; }
+
 .ff-donut-wrap { display: flex; align-items: center; gap: 1.5em; }
 .ff-donut { position: relative; flex: none; width: 11.5em; }
 .ff-donut svg { display: block; width: 100%; height: auto; }
