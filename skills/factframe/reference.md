@@ -30,10 +30,12 @@ Spec format, block choice, typography, design rules and linter fixes.
 
 **Sources.** Each source has a readable `title` and a way to check it: `file` (CSV or XLSX, path relative to the spec), `url`, or `document` (an offline source). `short` is the short name shown in the slide footer.
 
+`file` can also be an online table: a CSV or XLSX link, or a Google Sheets link (`https://docs.google.com/spreadsheets/d/…/edit#gid=…`: the tab in the link is read as CSV; the sheet must be shared as "Anyone with the link can view"). The data is downloaded at each check and the source notes record when.
+
 A source can also carry its table in `data`: a list of rows (`[["mode", "share"], ["Hybrid", 54]]`, first row = header) or CSV text. Figures are read from it with `cell`, as from a file. Then add `url` or `document` to say where the data comes from, and only copy values read in that source.
 
 **Figures (`facts`).**
-- File source: `cell` in Excel notation (`B3`, `Sheet1!B3`, `'My sheet'!B3`). The value is **read from the cell**: do not write `value`. If Excel stores a percentage as 0.54, add `"scale": 100`.
+- File source: `cell` in Excel notation (`B3`, `Sheet1!B3`, `'My sheet'!B3`), or a name defined in the workbook (`"cell": "TotalRevenue"`). The value is **read from the cell**: do not write `value`. If Excel stores a percentage as 0.54, add `"scale": 100`.
 - URL or document source: `value` (a number) and `locator` (page, table, chart or paragraph).
 - Computed figure: `formula` with fact ids, numbers, `+ - * /` and parentheses. Example of a change: `"(sales_2026 - sales_2025) / sales_2025 * 100"` with `"unit": "%"` and `"sign": true`.
 - Display: `unit` (`%`, `€`, `$`, `M€`, `points`, `days`…), `decimals`, `prefix` (e.g. `$`), `sign` (shows +/−), `label` (default label).
@@ -76,6 +78,14 @@ Run `factframe blocks` for the exact properties.
 | A testimony | `quote` (with `source`) |
 | The sentence to remember | `callout` |
 | The detailed list of sources | `sources` (last slide) |
+
+## Icons
+
+About 2,200 Lucide icons (ISC license) can illustrate a label: `"icon": "<name>"` on `big-number`, on `stat-grid` and `steps` items, on `callout`, on each side of `comparison`, and on `text` items written `{ "icon": "…", "text": "…" }`. Find names with `factframe icons <words>` (or the `search_icons` MCP tool); older Lucide names still work. An unknown name is an error that lists close names.
+
+- An icon illustrates the idea of a label; it never replaces a figure, a unit or a source.
+- Use the same icon style throughout: all items of a grid or a list with icons, or none.
+- Prefer literal icons (`users`, `house`, `calendar`) over abstract ones.
 
 ## Typography
 
@@ -135,6 +145,7 @@ Rules:
 | `mismatched-series` | Give every line the same periods, in the same order. |
 | `template-data` | A source still holds a template's example data: replace it with the user's data and source. Never deliver with this warning. |
 | `truncated-axis` | The value axis does not start at 0: say so in `note`, or remove `min`. |
+| `unknown-icon` | Use one of the close names given, or search with `factframe icons <words>`. |
 | `unknown-typography`, `unknown-font` | Use a preset or a font from `factframe typography`, or declare the font in the brand kit. |
 
 Only use `--force` if the user explicitly asks for it.

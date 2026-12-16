@@ -44,7 +44,7 @@ test('factframe MCP server', async (t) => {
 
   await t.test('lists its tools and instructions', async () => {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['check_infographic', 'get_guide', 'get_template', 'render_infographic']);
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['check_infographic', 'get_guide', 'get_template', 'render_infographic', 'search_icons']);
     assert.match(client.getInstructions() ?? '', /get_guide/);
     const render = tools.find((tool) => tool.name === 'render_infographic');
     assert.ok(render.inputSchema.properties.spec && render.inputSchema.properties.spec_path);
@@ -69,6 +69,12 @@ test('factframe MCP server', async (t) => {
     const check = await client.callTool({ name: 'check_infographic', arguments: { spec } });
     assert.equal(check.structuredContent.ok, true, check.content[0].text);
     assert.deepEqual(check.structuredContent.issues.map((i) => i.code), ['template-data']);
+  });
+
+  await t.test('search_icons finds icons by theme', async () => {
+    const res = await client.callTool({ name: 'search_icons', arguments: { query: 'money', limit: 5 } });
+    assert.equal(res.structuredContent.icons.length, 5);
+    assert.ok(res.structuredContent.icons.every((i) => i.tags.includes('money') || i.name.includes('money')));
   });
 
   await t.test('without a spec, the tool answers with a readable error', async () => {

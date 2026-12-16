@@ -36,6 +36,17 @@ strong { font-weight: 700; }
 }
 .ff-chart-title, .ff-sources-title { font-family: var(--ff-font-heading); font-weight: var(--ff-subheading-weight); }
 
+/* Icons (Lucide): drawn with the text color of their box, sized by the box's font-size */
+.ff-icon { display: block; flex: none; width: 1em; height: 1em; }
+.ff-big-icon { margin-bottom: .3em; font-size: 2.6em; color: var(--ff-accent); }
+.ff-stat-icon { margin-bottom: .45em; font-size: 1.45em; color: var(--ff-accent); }
+.ff-compare-icon { font-size: 1.5em; color: var(--ff-accent); }
+.ff-callout.has-icon { display: flex; align-items: flex-start; gap: .75em; }
+.ff-callout-icon { flex: none; font-size: 1.7em; line-height: 1; }
+.ff-list li.has-icon { padding-left: 1.55em; }
+.ff-li-icon { position: absolute; left: 0; top: .12em; font-size: 1.12em; color: var(--ff-accent); }
+.ff-step-num .ff-icon { width: .95em; height: .95em; }
+
 /* Footer: sources of this slide + author + page number */
 .ff-footer {
   flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 1.2em;

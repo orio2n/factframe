@@ -89,7 +89,7 @@ factframe render spec.json --pptx --svg
 }
 ```
 
-- A figure comes from a **file** (`cell`: the value is read from the CSV or XLSX), from a **publication** (`value` + `locator`: page, table) or from a **calculation** (`formula`: the value is computed and the formula traced).
+- A figure comes from a **file** (`cell`: the value is read from the CSV or XLSX, local or online, a Google Sheet, or an Excel named range), from a **publication** (`value` + `locator`: page, table) or from a **calculation** (`formula`: the value is computed and the formula traced).
 - In texts, a figure is written `{{id}}`. A number typed by hand triggers a warning.
 - Each slide's footer automatically cites the sources of the figures it shows.
 
@@ -98,6 +98,22 @@ The full format reference, the design rules and the linter fix table are in [the
 ## Blocks
 
 `title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `line-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources`
+
+## Icons
+
+About 2,200 icons from [Lucide](https://lucide.dev) (ISC license, bundled in `src/vendor/lucide`) illustrate labels: `"icon": "users"` on a big number, grid and step items, callouts, comparisons and list items. `factframe icons team growth` finds names; older Lucide names still work. Icons stay vector shapes in the SVG and PowerPoint exports.
+
+## Data sources
+
+| Source | In the spec | Location in the notes |
+|---|---|---|
+| CSV or XLSX file | `"file": "data/survey.xlsx"`, `"cell": "Results!B2"` | `survey.xlsx › Results!B2` |
+| Excel named range | `"cell": "TotalRevenue"`, or `"values": "Revenue"` in a series | `book.xlsx › Data!B9 (TotalRevenue)` |
+| Online CSV or XLSX | `"file": "https://…/data.csv"` | `data.csv › B2`, with the download time |
+| Google Sheet | `"file": "https://docs.google.com/spreadsheets/d/…/edit#gid=0"` (shared by link) | `Google Sheet › B2`, with the download time |
+| Table in the spec | `"data": [["mode", "share"], ["Hybrid", 54]]` plus `url` or `document` | `<id> (embedded data) › B2` |
+| Publication or web page | `"value": 41.5`, `"locator": "p. 3, table 1"` | `p. 3, table 1` |
+| Calculation | `"formula": "a - b"` | `computed: a - b = 61 - 43` |
 
 ## Typography
 
@@ -147,11 +163,12 @@ Set `"typography": "<preset>"` in the spec or the brand kit, or adjust a preset 
 
 ## Using it with Claude: the MCP server
 
-The local MCP server (stdio) exposes four tools:
+The local MCP server (stdio) exposes five tools:
 
 | Tool | Role |
 |---|---|
 | `get_guide` | Spec format, design rules, block catalogue, typography presets, formats. Claude reads it before its first spec. |
+| `search_icons` | Finds icon names for an idea ("money growth", "team"). |
 | `get_template` | A complete starting spec (carousel, post, report) with its example data embedded, ready to adapt. |
 | `check_infographic` | Checks a spec without writing anything. On request, returns an image of each slide. |
 | `render_infographic` | Checks, then exports (PNG, PDF, HTML, source notes; on request editable SVG and PowerPoint). Returns the file paths and a preview of each slide, so Claude looks at its work before delivering it. |
@@ -184,7 +201,7 @@ Or install the repository as a Claude Code plugin: `.claude-plugin/plugin.json` 
 
 A spec passed as JSON is exported to `FACTFRAME_OUT_DIR/<title>/` (default `~/factframe/<title>/`); a spec passed by path, to `out/` next to it. `out_dir` lets you choose.
 
-The server acts with the user's rights: it reads the files the spec cites and writes to the output folder. It is meant to run locally, not to be exposed on a network.
+The server acts with the user's rights: it reads the files the spec cites, downloads the online tables it cites, and writes to the output folder. It is meant to run locally, not to be exposed on a network.
 
 Without MCP, the `skills/factframe` skill does the same job through the CLI.
 
@@ -199,10 +216,11 @@ Without MCP, the `skills/factframe` skill does the same job through the CLI.
 - [x] Line charts
 - [x] `init` command and templates (carousel, post, report)
 - [ ] Hosted MCP server (HTTP, authentication, files served for download) to use it from Claude or ChatGPT without installing anything
-- [ ] Maps, icon library, before/after and top-10 blocks
+- [x] Icon library (Lucide)
+- [ ] Maps, before/after and top-10 blocks
 - [x] Editable export: SVG and PowerPoint
 - [ ] Figma plugin
-- [ ] Excel named ranges and Google Sheets sources
+- [x] Excel named ranges, online tables and Google Sheets sources
 - [ ] Bridge to HyperFrames to animate an infographic
 
 ## Development

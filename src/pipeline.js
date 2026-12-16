@@ -14,8 +14,9 @@ export function slugify(text) {
     .slice(0, 60) || 'infographic';
 }
 
-function sourcesNote(compiled) {
-  const { title, sources, factsUsed } = compiled;
+/** The source notes (Markdown): every figure shown, its exact value and where to check it. */
+export function sourcesNote(compiled) {
+  const { title, sources, factsUsed, downloads = {} } = compiled;
   const ids = Object.keys(sources);
   const name = (id) => sources[id]?.short ?? sources[id]?.title ?? id;
   const esc = (v) => String(v ?? '').replace(/\|/g, '\\|');
@@ -32,8 +33,10 @@ function sourcesNote(compiled) {
   const list = ids.map((id, i) => {
     const s = sources[id];
     const meta = [s.publisher, s.date].filter(Boolean).join(', ');
-    const where = s.url ?? s.document ?? (s.file ? `file ${s.file}` : 'not specified');
-    return `${i + 1}. **${s.title ?? id}**${meta ? ` — ${meta}` : ''}. ${where}${s.accessed ? ` (accessed ${s.accessed})` : ''}`;
+    const online = /^https?:\/\//i.test(s.file ?? '');
+    const where = [s.url ?? s.document, s.file ? `${online ? 'data downloaded from' : 'file'} ${s.file}` : null].filter(Boolean).join('; ') || 'not specified';
+    const when = [s.accessed ? `accessed ${s.accessed}` : null, downloads[id] ? `downloaded ${downloads[id].slice(0, 16).replace('T', ' ')} UTC` : null].filter(Boolean);
+    return `${i + 1}. **${s.title ?? id}**${meta ? ` — ${meta}` : ''}. ${where}${when.length ? ` (${when.join(', ')})` : ''}`;
   });
   return `# Source notes — ${title}
 
@@ -143,6 +146,7 @@ export async function run(input, options = {}) {
       title: compiled.title,
       format: compiled.format.name,
       sources: compiled.sources,
+      downloads: compiled.downloads,
       facts: compiled.factsUsed.map(({ id, value, display, unit, sourceIds, provenance, slides }) => ({ id, value, display, unit, sources: sourceIds, provenance, slides })),
     }, null, 2));
     return result;

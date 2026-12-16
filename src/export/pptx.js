@@ -4,6 +4,8 @@ import JSZip from 'jszip';
 import PptxGenJS from 'pptxgenjs';
 
 const DPI = 96;
+// Shapes whose name starts with this get round line ends and joins (pptxgenjs cannot set them).
+const ROUND = '\u2060round';
 const inch = (v) => Math.round((v / DPI) * 10000) / 10000;
 const pt = (v) => Math.round(v * 0.75 * 100) / 100;
 
@@ -29,7 +31,10 @@ function drawBox(slide, item) {
   const y = inch(item.y);
   const w = Math.max(inch(item.w), 0.001);
   const h = Math.max(inch(item.h), 0.001);
-  const opts = { x, y, w, h, fill: fill(withOpacity(item.fill, item.opacity)), line: line(item.stroke, item.strokeWidth) ?? { type: 'none' } };
+  const opts = {
+    x, y, w, h, fill: fill(withOpacity(item.fill, item.opacity)), line: line(item.stroke, item.strokeWidth) ?? { type: 'none' },
+    ...(item.name ? { objectName: item.name } : {}),
+  };
   const radii = (item.radii ?? [0, 0, 0, 0]).map(inch);
 
   if (item.type === 'ellipse') {
@@ -58,16 +63,26 @@ function drawBox(slide, item) {
 }
 
 function drawPath(slide, item) {
-  const xs = item.points.map((p) => p.x);
-  const ys = item.points.map((p) => p.y);
+  const coords = item.segments.flatMap((s) => s.p ?? []);
+  if (!coords.length) return;
+  const xs = coords.filter((_, i) => i % 2 === 0);
+  const ys = coords.filter((_, i) => i % 2 === 1);
   const x0 = Math.min(...xs);
   const y0 = Math.min(...ys);
   const w = Math.max(inch(Math.max(...xs) - x0), 0.001);
   const h = Math.max(inch(Math.max(...ys) - y0), 0.001);
-  const points = item.points.map((p, i) => ({ x: inch(p.x - x0), y: inch(p.y - y0), ...(i === 0 ? { moveTo: true } : {}) }));
-  if (item.closed) points.push({ close: true });
+  const X = (v) => inch(v - x0);
+  const Y = (v) => inch(v - y0);
+  const points = item.segments.map((s) => {
+    if (s.c === 'Z') return { close: true };
+    if (s.c === 'M') return { x: X(s.p[0]), y: Y(s.p[1]), moveTo: true };
+    if (s.c === 'L') return { x: X(s.p[0]), y: Y(s.p[1]) };
+    return { x: X(s.p[4]), y: Y(s.p[5]), curve: { type: 'cubic', x1: X(s.p[0]), y1: Y(s.p[1]), x2: X(s.p[2]), y2: Y(s.p[3]) } };
+  });
   slide.addShape('custGeom', {
     x: inch(x0), y: inch(y0), w, h, points,
+    ...(item.name ? { objectName: item.name } : {}),
+    ...(item.cap === 'round' ? { objectName: `${ROUND} ${item.name ?? 'line'}` } : {}),
     fill: fill(withOpacity(item.fill, item.opacity)),
     line: line(withOpacity(item.stroke, item.opacity), item.strokeWidth) ?? { type: 'none' },
   });
@@ -153,6 +168,7 @@ function drawText(slide, item) {
     lineSpacing: pt(item.lineHeight), paraSpaceBefore: 0, paraSpaceAfter: 0,
     // A one-line label never wraps ("36%" must not lose its "%"); paragraphs keep wrapping for editing.
     fit: 'none', wrap: item.lines.length > 1, isTextBox: true,
+    objectName: String(item.role).replace(/^ff-/, '').replace(/-/g, ' '),
   });
 }
 
@@ -176,14 +192,16 @@ export async function scenesToPptx(slides, { title = '' } = {}) {
       else if (item.type === 'text') drawText(slide, item);
     }
   }
-  return keepFirstParagraphProperties(await pptx.write({ outputType: 'nodebuffer' }));
+  return polishSlides(await pptx.write({ outputType: 'nodebuffer' }));
 }
 
 /**
- * pptxgenjs writes the paragraph properties (<a:pPr>) again before every run of a paragraph; the format only
- * allows them first, and PowerPoint may offer to "repair" such a file. Keep the first one of each paragraph.
+ * Two fixes pptxgenjs cannot do itself:
+ * - it writes the paragraph properties (<a:pPr>) again before every run; the format only allows them first,
+ *   and PowerPoint may offer to "repair" such a file. Keep the first one of each paragraph;
+ * - round line ends and joins (icons, chart lines) for the shapes named with ROUND.
  */
-async function keepFirstParagraphProperties(buffer) {
+async function polishSlides(buffer) {
   const zip = await JSZip.loadAsync(buffer);
   for (const name of Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))) {
     const xml = await zip.file(name).async('string');
@@ -195,6 +213,9 @@ async function keepFirstParagraphProperties(buffer) {
         return pPr;
       });
       return `<a:p>${cleaned}</a:p>`;
+    }).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<\/p:sp>/g, (shape) => {
+      if (!shape.includes(`name="${ROUND} `)) return shape;
+      return shape.replace(`name="${ROUND} `, 'name="').replace(/<a:ln w="(\d+)">([\s\S]*?)<\/a:ln>/, '<a:ln w="$1" cap="rnd">$2<a:round/></a:ln>');
     });
     zip.file(name, fixed);
   }

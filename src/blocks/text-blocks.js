@@ -21,7 +21,7 @@ export const text = {
   description: 'Paragraph or bullet list. Figures are written {{id}}.',
   props: {
     text: { type: 'text', desc: 'the paragraph' },
-    items: { type: 'array', desc: 'bullet points (strings)' },
+    items: { type: 'array', desc: 'bullet points: strings, or { text, icon } for an icon instead of the bullet' },
     size: { type: 'enum', values: ['s', 'm', 'l'] },
     muted: { type: 'boolean', desc: 'secondary grey text' },
   },
@@ -30,7 +30,9 @@ export const text = {
     const cls = `ff-text ff-text--${p.size ?? 'm'}${p.muted ? ' is-muted' : ''}`;
     return (p.text ? `<p class="${cls}">${ctx.text(p.text)}</p>` : '')
       + (Array.isArray(p.items)
-        ? `<ul class="ff-list ${cls}">${p.items.map((it) => `<li><i class="ff-bullet"></i>${ctx.text(it)}</li>`).join('')}</ul>`
+        ? `<ul class="ff-list ${cls}">${p.items.map((it) => (it && typeof it === 'object'
+          ? `<li class="has-icon"><span class="ff-li-icon">${ctx.icon(it.icon)}</span>${ctx.text(it.text)}</li>`
+          : `<li><i class="ff-bullet"></i>${ctx.text(it)}</li>`)).join('')}</ul>`
         : '');
   },
 };
@@ -42,11 +44,14 @@ export const callout = {
     label: { type: 'text', desc: 'small heading, e.g. "Key takeaway"' },
     text: { type: 'text', required: true },
     tone: { type: 'enum', values: ['accent', 'surface'] },
+    icon: { type: 'icon', desc: 'icon at the left of the box' },
   },
   render(p, ctx) {
-    return `<div class="ff-callout ff-callout--${p.tone ?? 'accent'}">`
-      + (p.label ? `<div class="ff-callout-label">${ctx.text(p.label)}</div>` : '')
-      + `<div class="ff-callout-text">${ctx.text(p.text)}</div></div>`;
+    const body = (p.label ? `<div class="ff-callout-label">${ctx.text(p.label)}</div>` : '')
+      + `<div class="ff-callout-text">${ctx.text(p.text)}</div>`;
+    return `<div class="ff-callout ff-callout--${p.tone ?? 'accent'}${p.icon ? ' has-icon' : ''}">`
+      + (p.icon ? `<span class="ff-callout-icon">${ctx.icon(p.icon)}</span><div>${body}</div>` : body)
+      + '</div>';
   },
 };
 
@@ -75,13 +80,13 @@ export const steps = {
   type: 'steps',
   description: 'Numbered process (2 to 6 steps).',
   props: {
-    items: { type: 'array', required: true, desc: 'list of { title, text? }' },
+    items: { type: 'array', required: true, desc: 'list of { title, text?, icon? } (an icon replaces the step number)' },
   },
   render(p, ctx) {
     const items = Array.isArray(p.items) ? p.items : [];
     if (items.length > 6) ctx.warn('too-many-items', `${items.length} steps: past 6, readers drop off.`, 'Merge steps or split them over two slides.');
     return `<ol class="ff-steps">${items.map((it, i) => '<li class="ff-step">'
-      + `<span class="ff-step-num">${i + 1}</span><div>`
+      + `<span class="ff-step-num">${it.icon ? ctx.icon(it.icon) : i + 1}</span><div>`
       + `<div class="ff-step-title">${ctx.text(it.title)}</div>`
       + (it.text ? `<div class="ff-step-text">${ctx.text(it.text)}</div>` : '')
       + '</div></li>').join('')}</ol>`;

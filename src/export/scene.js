@@ -53,6 +53,139 @@ export function extractScene() {
     }).filter((s) => s.color && s.plain && s.spread > 0);
   };
 
+
+  /**
+   * Any SVG path as absolute segments M, L, C (cubic) and Z: relative commands, H/V, S, Q/T and arcs
+   * are converted, so the exports only need straight lines and cubic curves.
+   */
+  const pathSegments = (d) => {
+    const out = [];
+    let i = 0;
+    const skip = () => { while (i < d.length && /[\s,]/.test(d[i])) i += 1; };
+    const number = () => {
+      skip();
+      const m = /^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/.exec(d.slice(i));
+      if (!m) return null;
+      i += m[0].length;
+      return Number(m[0]);
+    };
+    const flag = () => {
+      skip();
+      const c = d[i];
+      i += 1;
+      return c === '1';
+    };
+    let x = 0; let y = 0; let sx = 0; let sy = 0; let cmd = '';
+    let lastC = null; // last cubic control point, for S
+    let lastQ = null; // last quadratic control point, for T
+    const cubic = (x1, y1, x2, y2, ex, ey) => {
+      out.push({ c: 'C', p: [x1, y1, x2, y2, ex, ey] });
+      lastC = [x2, y2];
+      x = ex; y = ey;
+    };
+    const quad = (qx, qy, ex, ey) => {
+      cubic(x + (2 / 3) * (qx - x), y + (2 / 3) * (qy - y), ex + (2 / 3) * (qx - ex), ey + (2 / 3) * (qy - ey), ex, ey);
+      lastQ = [qx, qy];
+    };
+    const arc = (rx, ry, phi, large, sweep, ex, ey) => {
+      if (!rx || !ry || (x === ex && y === ey)) {
+        out.push({ c: 'L', p: [ex, ey] });
+        x = ex; y = ey;
+        return;
+      }
+      rx = Math.abs(rx); ry = Math.abs(ry);
+      const r = (phi * Math.PI) / 180;
+      const cos = Math.cos(r); const sin = Math.sin(r);
+      const dx = (x - ex) / 2; const dy = (y - ey) / 2;
+      const x1 = cos * dx + sin * dy; const y1 = -sin * dx + cos * dy;
+      const lambda = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
+      if (lambda > 1) { rx *= Math.sqrt(lambda); ry *= Math.sqrt(lambda); }
+      const num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
+      const coef = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, num / (rx * rx * y1 * y1 + ry * ry * x1 * x1)));
+      const cx1 = (coef * rx * y1) / ry; const cy1 = (-coef * ry * x1) / rx;
+      const cx = cos * cx1 - sin * cy1 + (x + ex) / 2; const cy = sin * cx1 + cos * cy1 + (y + ey) / 2;
+      const angle = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+      const t1 = angle(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
+      let dt = angle((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
+      if (!sweep && dt > 0) dt -= 2 * Math.PI;
+      if (sweep && dt < 0) dt += 2 * Math.PI;
+      const n = Math.max(1, Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-9));
+      const step = dt / n;
+      const k = (4 / 3) * Math.tan(step / 4);
+      const at = (a) => [cx + rx * Math.cos(a) * cos - ry * Math.sin(a) * sin, cy + rx * Math.cos(a) * sin + ry * Math.sin(a) * cos];
+      const tangent = (a) => [-rx * Math.sin(a) * cos - ry * Math.cos(a) * sin, -rx * Math.sin(a) * sin + ry * Math.cos(a) * cos];
+      for (let s2 = 0; s2 < n; s2 += 1) {
+        const a1 = t1 + s2 * step; const a2 = a1 + step;
+        const [p1x, p1y] = at(a1); const [p2x, p2y] = s2 === n - 1 ? [ex, ey] : at(a2);
+        const [d1x, d1y] = tangent(a1); const [d2x, d2y] = tangent(a2);
+        cubic(p1x + k * d1x, p1y + k * d1y, p2x - k * d2x, p2y - k * d2y, p2x, p2y);
+      }
+    };
+    while (i < d.length) {
+      skip();
+      if (i >= d.length) break;
+      if (/[a-zA-Z]/.test(d[i])) { cmd = d[i]; i += 1; }
+      const rel = cmd === cmd.toLowerCase();
+      const ox = rel ? x : 0; const oy = rel ? y : 0;
+      const C = cmd.toUpperCase();
+      if (C === 'Z') {
+        out.push({ c: 'Z' });
+        x = sx; y = sy; lastC = null; lastQ = null;
+        continue;
+      }
+      const before = i;
+      if (C === 'M') {
+        const a = number(); const b = number();
+        if (b == null) break;
+        x = ox + a; y = oy + b; sx = x; sy = y;
+        out.push({ c: 'M', p: [x, y] });
+        cmd = rel ? 'l' : 'L';
+        lastC = null; lastQ = null;
+        continue;
+      }
+      if (C === 'L') { const a = number(); const b = number(); if (b == null) break; x = ox + a; y = oy + b; out.push({ c: 'L', p: [x, y] }); }
+      else if (C === 'H') { const a = number(); if (a == null) break; x = (rel ? x : 0) + a; out.push({ c: 'L', p: [x, y] }); }
+      else if (C === 'V') { const a = number(); if (a == null) break; y = (rel ? y : 0) + a; out.push({ c: 'L', p: [x, y] }); }
+      else if (C === 'C') {
+        const v = [number(), number(), number(), number(), number(), number()];
+        if (v[5] == null) break;
+        cubic(ox + v[0], oy + v[1], ox + v[2], oy + v[3], ox + v[4], oy + v[5]);
+        lastQ = null;
+        continue;
+      } else if (C === 'S') {
+        const v = [number(), number(), number(), number()];
+        if (v[3] == null) break;
+        const [rx1, ry1] = lastC ? [2 * x - lastC[0], 2 * y - lastC[1]] : [x, y];
+        cubic(rx1, ry1, ox + v[0], oy + v[1], ox + v[2], oy + v[3]);
+        lastQ = null;
+        continue;
+      } else if (C === 'Q') {
+        const v = [number(), number(), number(), number()];
+        if (v[3] == null) break;
+        quad(ox + v[0], oy + v[1], ox + v[2], oy + v[3]);
+        lastC = null;
+        continue;
+      } else if (C === 'T') {
+        const v = [number(), number()];
+        if (v[1] == null) break;
+        const [qx, qy] = lastQ ? [2 * x - lastQ[0], 2 * y - lastQ[1]] : [x, y];
+        quad(qx, qy, ox + v[0], oy + v[1]);
+        lastC = null;
+        continue;
+      } else if (C === 'A') {
+        const rx = number(); const ry = number(); const phi = number();
+        if (phi == null) break;
+        const large = flag(); const sweep = flag();
+        const ex = number(); const ey = number();
+        if (ey == null) break;
+        arc(rx, ry, phi, large, sweep, ox + ex, oy + ey);
+      } else break;
+      lastC = null; lastQ = null;
+      if (i === before) break;
+    }
+    return out;
+  };
+
   const slides = [];
   document.querySelectorAll('.ff-slide').forEach((slide) => {
     const sr = slide.getBoundingClientRect();
@@ -75,6 +208,9 @@ export function extractScene() {
         const fill = color(cs.fill);
         const strokeWidth = round(cs.vectorEffect === 'non-scaling-stroke' ? px(cs.strokeWidth) : px(cs.strokeWidth) * scale);
         const tag = el.tagName.toLowerCase();
+        const cap = cs.strokeLinecap;
+        const join = cs.strokeLinejoin;
+        const name = svg.dataset.icon ? `icon ${svg.dataset.icon}` : undefined;
         if (tag === 'circle') {
           const c = map(el.cx.baseVal.value, el.cy.baseVal.value);
           const r = round(el.r.baseVal.value * scale);
@@ -85,21 +221,41 @@ export function extractScene() {
             const start = ((-px(cs.strokeDashoffset) / length) * 360 + rotation + 720) % 360;
             shapes.push({ type: 'arc', cx: c.x, cy: c.y, r, start: round(start), sweep: round((dash / length) * 360), width: strokeWidth, color: stroke, opacity });
           } else {
-            shapes.push({ type: 'ellipse', x: round(c.x - r), y: round(c.y - r), w: 2 * r, h: 2 * r, fill, stroke, strokeWidth, opacity });
+            shapes.push({ type: 'ellipse', x: round(c.x - r), y: round(c.y - r), w: 2 * r, h: 2 * r, fill, stroke, strokeWidth, opacity, name });
           }
+        } else if (tag === 'ellipse') {
+          const c = map(el.cx.baseVal.value, el.cy.baseVal.value);
+          const rx = round(el.rx.baseVal.value * scale);
+          const ry = round(el.ry.baseVal.value * scale);
+          shapes.push({ type: 'ellipse', x: round(c.x - rx), y: round(c.y - ry), w: 2 * rx, h: 2 * ry, fill, stroke, strokeWidth, opacity, name });
+        } else if (tag === 'rect') {
+          const a = map(el.x.baseVal.value, el.y.baseVal.value);
+          const w = round(el.width.baseVal.value * scale);
+          const h = round(el.height.baseVal.value * scale);
+          const r = round(Math.min(el.rx.baseVal.value || el.ry.baseVal.value, el.width.baseVal.value / 2, el.height.baseVal.value / 2) * scale);
+          shapes.push({ type: 'box', x: a.x, y: a.y, w, h, radii: [r, r, r, r], fill, stroke, strokeWidth, opacity, name });
+        } else if (tag === 'line') {
+          const a = map(el.x1.baseVal.value, el.y1.baseVal.value);
+          const b = map(el.x2.baseVal.value, el.y2.baseVal.value);
+          shapes.push({ type: 'path', segments: [{ c: 'M', p: [a.x, a.y] }, { c: 'L', p: [b.x, b.y] }], stroke, strokeWidth, cap, join, opacity, name });
         } else if (tag === 'polyline' || tag === 'polygon') {
-          const points = [...el.points].map((p) => map(p.x, p.y));
-          shapes.push({ type: 'path', points, closed: tag === 'polygon', fill: tag === 'polygon' ? fill : null, stroke, strokeWidth, opacity });
+          const segments = [...el.points].map((q, i) => {
+            const p = map(q.x, q.y);
+            return { c: i ? 'L' : 'M', p: [p.x, p.y] };
+          });
+          if (tag === 'polygon') segments.push({ c: 'Z' });
+          shapes.push({ type: 'path', segments, fill: tag === 'polygon' ? fill : null, stroke, strokeWidth, cap, join, opacity, name });
         } else if (tag === 'path') {
-          // Only the straight paths factframe draws: M, L and Z with absolute coordinates.
-          const points = [];
-          let closed = false;
-          for (const [, cmd, args] of el.getAttribute('d').matchAll(/([MLZ])([^MLZ]*)/gi)) {
-            if (cmd.toUpperCase() === 'Z') closed = true;
-            const nums = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
-            for (let i = 0; i + 1 < nums.length; i += 2) points.push(map(nums[i], nums[i + 1]));
-          }
-          shapes.push({ type: 'path', points, closed, fill, stroke, strokeWidth, opacity });
+          const segments = pathSegments(el.getAttribute('d')).map((seg) => {
+            if (seg.c === 'Z') return seg;
+            const p = [];
+            for (let i = 0; i < seg.p.length; i += 2) {
+              const q = map(seg.p[i], seg.p[i + 1]);
+              p.push(q.x, q.y);
+            }
+            return { c: seg.c, p };
+          });
+          shapes.push({ type: 'path', segments, fill, stroke, strokeWidth, cap, join, opacity, name });
         }
       }
     };

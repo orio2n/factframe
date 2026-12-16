@@ -13,7 +13,7 @@ The golden rule: **no figure appears without a source.** If a figure has no sour
 
 ## Running the tool
 
-If the `factframe` MCP tools are available (`get_guide`, `get_template`, `check_infographic`, `render_infographic`), use them: they return a preview of each slide directly. Otherwise, use the CLI.
+If the `factframe` MCP tools are available (`get_guide`, `get_template`, `search_icons`, `check_infographic`, `render_infographic`), use them: they return a preview of each slide directly. Otherwise, use the CLI.
 
 The CLI sits two folders above this skill: `<root>/bin/factframe.js`, where `<root>` is the folder that contains `skills/`.
 
@@ -21,6 +21,7 @@ The CLI sits two folders above this skill: `<root>/bin/factframe.js`, where `<ro
 node <root>/bin/factframe.js init my-carousel --template carousel   # start from a template (carousel, post, report)
 node <root>/bin/factframe.js blocks            # block catalogue and properties
 node <root>/bin/factframe.js typography        # typography presets and bundled fonts
+node <root>/bin/factframe.js icons team growth # find icon names
 node <root>/bin/factframe.js lint spec.json     # check (add --json for structured output)
 node <root>/bin/factframe.js render spec.json   # check, then export into out/
 ```
@@ -29,7 +30,7 @@ If `<root>/node_modules` does not exist, run `npm install` in `<root>` first. Re
 
 ## Method
 
-1. **Gather the data.** A file provided (CSV, XLSX): cite its cells. A publication or a web page: copy the value and say where it is. A computed figure (gap, change, total): write its formula, do not compute it yourself.
+1. **Gather the data.** A file provided (CSV, XLSX, an online table or a Google Sheet): cite its cells or its named ranges. A publication or a web page: copy the value and say where it is. A computed figure (gap, change, total): write its formula, do not compute it yourself.
 2. **Write the message before the form.** One sentence per slide: what the reader must remember. It becomes the title.
 3. **Pick a typography preset** that fits the audience (see reference.md), unless the brand kit already sets one.
 4. **Write the spec** (see reference.md), next to the data files. To start faster, copy a template (`init`, or `get_template` over MCP) and replace **all** of its example data, sources and texts: nothing from a template may reach the final infographic.

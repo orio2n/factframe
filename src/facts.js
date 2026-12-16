@@ -1,4 +1,3 @@
-import { expandRange } from './sources.js';
 import { formatValue } from './text.js';
 
 /** Parse a formula made of fact ids, numbers, + - * / and parentheses. */
@@ -221,21 +220,22 @@ export class FactStore {
       this.issues.error('invalid-series', 'A "series" needs { "source", "labels", "values" }.', where);
       return [];
     }
-    const valueRefs = expandRange(def.values);
-    if (!valueRefs) {
-      this.issues.error('invalid-series', `Invalid value range "${def.values}" (expected e.g. B2:B6).`, where);
+    const values = this.registry.range(def.source, def.values);
+    if (values.error) {
+      this.issues.error('invalid-series', `Values of the series: ${values.error}`, where);
       return [];
     }
+    const valueRefs = values.refs;
     let labels;
     if (Array.isArray(def.labels)) {
       labels = def.labels.map(String);
     } else if (def.labels) {
-      const refs = expandRange(def.labels);
-      if (!refs) {
-        this.issues.error('invalid-series', `Invalid label range "${def.labels}".`, where);
+      const found = this.registry.range(def.source, def.labels);
+      if (found.error) {
+        this.issues.error('invalid-series', `Labels of the series: ${found.error}`, where);
         return [];
       }
-      labels = refs.map((r) => {
+      labels = found.refs.map((r) => {
         const c = this.registry.cell(def.source, r);
         return c.error ? '' : c.raw;
       });

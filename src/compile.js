@@ -7,6 +7,7 @@ import { FactStore } from './facts.js';
 import { getFormat } from './formats.js';
 import { Issues } from './issues.js';
 import { SourceRegistry } from './sources.js';
+import { hasIcon, iconSvg, searchIcons } from './icons.js';
 import { escapeHtml, findHardNumbers } from './text.js';
 import { resolveTypography } from './typography.js';
 
@@ -241,6 +242,7 @@ ${slidesHtml.join('\n')}
     html,
     issues,
     sources: spec.sources ?? {},
+    downloads: Object.fromEntries(registry.downloads),
     sourcesUsed: [...sourcesUsed],
     factsUsed: [...store.used.values()].map(({ fact, slides: on }) => ({ ...fact, slides: [...on].sort((a, b) => a - b) })),
   };
@@ -331,6 +333,18 @@ function makeContext({ store, issues, where, format, locale, spec, slideIndex, s
     },
 
     color: (i) => `var(--ff-series-${(i % 8) + 1})`,
+
+    /** A Lucide icon by name; an unknown name is an error that suggests close names. */
+    icon(name, cls = '') {
+      if (name == null || name === '') return '';
+      if (!hasIcon(name)) {
+        const close = searchIcons(String(name).replace(/[^a-z0-9]+/gi, ' '), 6).map((i) => i.name);
+        ctx.error('unknown-icon', `Unknown icon "${name}".`,
+          `${close.length ? `Close names: ${close.join(', ')}. ` : ''}Search with "factframe icons <word>".`);
+        return '';
+      }
+      return iconSvg(name, cls);
+    },
   };
   return ctx;
 }

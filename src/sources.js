@@ -91,6 +91,45 @@ export function expandRange(range) {
   return refs;
 }
 
+/** The range a workbook name points to ("Sales" → "Data!$B$2:$B$6"), or null. */
+function definedName(wb, name) {
+  const ranges = wb.definedNames.getRanges(String(name).trim())?.ranges ?? [];
+  return ranges.length === 1 ? ranges[0] : null;
+}
+
+const MAX_DOWNLOAD = 20 * 1024 * 1024;
+
+/**
+ * Where to download an online table from. A Google Sheets link ("…/edit#gid=123") becomes the CSV export
+ * of that tab; any other http(s) URL is read as CSV or XLSX, from its extension or its content type.
+ */
+export function downloadTarget(file) {
+  const google = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/.exec(file);
+  if (google) {
+    const gid = /[#?&]gid=(\d+)/.exec(file)?.[1] ?? '0';
+    return { url: `https://docs.google.com/spreadsheets/d/${google[1]}/export?format=csv&gid=${gid}`, kind: 'csv', name: 'Google Sheet' };
+  }
+  const name = decodeURIComponent(new URL(file).pathname.split('/').filter(Boolean).pop() ?? 'download');
+  return { url: file, kind: /\.xlsx$/i.test(name) ? 'xlsx' : /\.(csv|tsv|txt)$/i.test(name) ? 'csv' : null, name };
+}
+
+async function download(file) {
+  const target = downloadTarget(file);
+  const res = await fetch(target.url, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`the server answered ${res.status} ${res.statusText}`);
+  const type = res.headers.get('content-type') ?? '';
+  if (/text\/html/i.test(type)) {
+    throw new Error(target.name === 'Google Sheet'
+      ? 'the Google Sheet is not public. Share it as "Anyone with the link can view", or download it and cite the file.'
+      : 'the link opens a web page, not a CSV or XLSX file.');
+  }
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length > MAX_DOWNLOAD) throw new Error('the file is larger than 20 MB.');
+  const kind = target.kind ?? (/spreadsheetml|excel/i.test(type) ? 'xlsx' : /csv|text\/plain/i.test(type) ? 'csv' : null);
+  if (!kind) throw new Error(`unsupported content type "${type}" (expected CSV or XLSX).`);
+  return { ...target, kind, buffer };
+}
+
 function xlsxCellValue(value) {
   if (value == null) return null;
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -103,13 +142,14 @@ function xlsxCellValue(value) {
   return value;
 }
 
-/** Loads every file source of a spec once, then answers cell lookups synchronously. */
+/** Loads every file source of a spec once (local, embedded or online), then answers cell lookups synchronously. */
 export class SourceRegistry {
   constructor(sources = {}, baseDir = '.') {
     this.sources = sources;
     this.baseDir = baseDir;
     this.tables = new Map();
     this.loadErrors = new Map();
+    this.downloads = new Map(); // source id -> ISO date of download, for online tables
   }
 
   async load() {
@@ -126,6 +166,23 @@ export class SourceRegistry {
         continue;
       }
       if (!src?.file) continue;
+      if (/^https?:\/\//i.test(src.file)) {
+        try {
+          const got = await download(src.file);
+          if (got.kind === 'xlsx') {
+            const { default: ExcelJS } = await import('exceljs');
+            const wb = new ExcelJS.Workbook();
+            await wb.xlsx.load(got.buffer);
+            this.tables.set(id, { kind: 'xlsx', name: got.name, wb, defaultSheet: src.sheet });
+          } else {
+            this.tables.set(id, { kind: 'csv', name: got.name, rows: parseCsv(got.buffer.toString('utf8')).rows });
+          }
+          this.downloads.set(id, new Date().toISOString());
+        } catch (err) {
+          this.loadErrors.set(id, `Cannot download ${src.file}: ${err.message}`);
+        }
+        continue;
+      }
       const file = path.resolve(this.baseDir, src.file);
       try {
         if (/\.xlsx$/i.test(file)) {
@@ -152,7 +209,19 @@ export class SourceRegistry {
     const table = this.tables.get(sourceId);
     if (!table) return { error: `Source "${sourceId}" is not a data table (no "file" or "data").` };
     const parsed = parseCellRef(ref);
-    if (!parsed) return { error: `Invalid cell reference "${ref}" (expected e.g. B3 or Sheet1!B3).` };
+    if (!parsed && table.kind === 'xlsx') {
+      // A name defined in the workbook (Formulas › Name Manager in Excel).
+      const target = definedName(table.wb, ref);
+      const refs = target && expandRange(target);
+      if (refs?.length === 1) {
+        const found = this.cell(sourceId, refs[0]);
+        return found.error ? found : { ...found, address: `${found.address} (${String(ref).trim()})` };
+      }
+      if (refs) return { error: `"${ref}" names ${refs.length} cells, not one: use it as the range of a series.` };
+    }
+    if (!parsed) {
+      return { error: `Invalid cell reference "${ref}" (expected e.g. B3 or Sheet1!B3${table.kind === 'xlsx' ? ', or a name defined in the workbook' : ''}).` };
+    }
     const fileName = table.name ?? path.basename(table.file);
 
     if (table.kind === 'csv') {
@@ -167,5 +236,18 @@ export class SourceRegistry {
     const raw = xlsxCellValue(ws.getCell(parsed.address).value);
     if (raw == null || raw === '') return { error: `Cell ${ws.name}!${parsed.address} is empty in ${fileName}.` };
     return { raw: String(raw), value: parseNumber(raw), address: `${fileName} › ${ws.name}!${parsed.address}` };
+  }
+
+  /** Cell refs of a range ("B2:B6", "Data!B2:B6") or of a name defined in the workbook; or { error }. */
+  range(sourceId, ref) {
+    const refs = expandRange(ref);
+    if (refs) return { refs };
+    const table = this.tables.get(sourceId);
+    if (table?.kind === 'xlsx') {
+      const target = definedName(table.wb, ref);
+      const named = target && expandRange(target);
+      if (named) return { refs: named };
+    }
+    return { error: `Invalid range "${ref}" (expected e.g. B2:B6${table?.kind === 'xlsx' ? ', or a name defined in the workbook' : ''}).` };
   }
 }

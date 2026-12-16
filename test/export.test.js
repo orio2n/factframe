@@ -33,7 +33,7 @@ const spec = {
     {
       blocks: [
         { type: 'line-chart', title: 'Test, %', series: { source: 't', labels: 'A2:A5', values: 'C2:C5', unit: '%' }, show: 'all', area: true },
-        { type: 'text', size: 's', items: ['First **point**', 'Second point'] },
+        { type: 'text', size: 's', items: ['First **point**', { icon: 'users', text: 'Second point' }] },
         { type: 'timeline', items: [{ date: '2020', title: 'Start' }, { date: '2023', title: 'Now' }] },
       ],
     },
@@ -105,5 +105,10 @@ test('editable exports: SVG matches the PNG, PowerPoint has native shapes and te
     }
   }
   assert.match(s2, /<a:custGeom>/);
+  // Icons: vector shapes with curves, named after the icon, with round line ends.
+  assert.match(s2, /name="icon users"/);
+  assert.match(s2, /<a:cubicBezTo>/);
+  assert.match(s2, /cap="rnd"/);
+  assert.ok(!s2.includes('\u2060'), 'no marker left in shape names');
   assert.match(s2, /<a:t>First <\/a:t>.*<a:t>point<\/a:t>/s);
 });

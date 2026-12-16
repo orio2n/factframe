@@ -54,8 +54,9 @@ function shape(item, defs) {
         + `${paint(item.color, 'stroke')} stroke-width="${n(item.width)}"${opacity}/>`;
     }
     case 'path': {
-      const d = item.points.map((p, i) => `${i ? 'L' : 'M'}${n(p.x)},${n(p.y)}`).join('') + (item.closed ? 'Z' : '');
-      return `<path d="${d}"${fill}${stroke} stroke-linejoin="round" stroke-linecap="round"${opacity}/>`;
+      const d = item.segments.map((s) => `${s.c}${(s.p ?? []).map(n).join(',')}`).join('');
+      const ends = item.stroke ? ` stroke-linecap="${item.cap ?? 'round'}" stroke-linejoin="${item.join ?? 'round'}"` : '';
+      return `<path d="${d}"${fill}${stroke}${ends}${opacity}/>`;
     }
     case 'image':
       return `<image href="${esc(item.src)}" x="${n(item.x)}" y="${n(item.y)}" width="${n(item.w)}" height="${n(item.h)}" preserveAspectRatio="xMidYMid meet"/>`;

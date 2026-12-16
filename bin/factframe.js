@@ -3,6 +3,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { describeBlocks } from '../src/blocks/index.js';
 import { FORMATS } from '../src/formats.js';
+import { iconSource, searchIcons } from '../src/icons.js';
 import { initProject, listTemplates } from '../src/init.js';
 import { run } from '../src/pipeline.js';
 import { formatBlocks, formatFormats, formatIssues, formatTemplates, formatTypography } from '../src/report.js';
@@ -18,6 +19,7 @@ Usage
   factframe formats [--json]               Export formats
   factframe typography [--json]            Typography presets and bundled fonts
   factframe templates [--json]             Templates available to init
+  factframe icons <words> [--json]         Find icons by name or theme (e.g. "money growth")
   factframe mcp                            Start the MCP server (stdio) for Claude and other clients
 
 Options
@@ -64,6 +66,20 @@ async function main() {
   if (command === 'blocks') return print(values.json ? describeBlocks() : formatBlocks());
   if (command === 'formats') return print(values.json ? FORMATS : formatFormats());
   if (command === 'typography') return print(values.json ? { presets: TYPOGRAPHY, fonts: FONT_FAMILIES } : formatTypography());
+  if (command === 'icons') {
+    const query = positionals.slice(1).join(' ');
+    if (!query) {
+      process.exitCode = 2;
+      return print('Give words to search for: factframe icons money growth');
+    }
+    const found = searchIcons(query, 30);
+    if (values.json) return print(found);
+    if (!found.length) return print(`No icon matches "${query}". Try a more general word.`);
+    return print([`Icons for "${query}" (${iconSource()}, ISC license):`, '',
+      ...found.map((i) => `  ${i.name.padEnd(26)} ${i.tags.slice(0, 6).join(', ')}`), '',
+      'Use one with "icon": "<name>" in big-number, stat-grid items, steps items, callout, comparison sides or text items.'].join('\n'));
+  }
+
   if (command === 'templates') {
     const templates = await listTemplates();
     return print(values.json ? templates : formatTemplates(templates));

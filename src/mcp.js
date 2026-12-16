@@ -7,6 +7,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { launchBrowser } from './browser.js';
 import { FORMATS } from './formats.js';
+import { searchIcons } from './icons.js';
 import { listTemplates, templateSpec } from './init.js';
 import { run, slugify } from './pipeline.js';
 import { formatBlocks, formatFormats, formatIssues, formatTemplates, formatTypography } from './report.js';
@@ -16,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8'));
 
 const INSTRUCTIONS = `factframe makes infographics and carousels (LinkedIn, Instagram, story, 16:9 slide, A4) in which every figure is tied to its source and checked before the PNG and PDF export.
-Method: call get_guide before writing your first spec, and get_template for a starting point. Write the spec, call check_infographic and fix until there are 0 errors, then call render_infographic and look at the previews before delivering.
+Method: call get_guide before writing your first spec, get_template for a starting point and search_icons for icon names. Write the spec, call check_infographic and fix until there are 0 errors, then call render_infographic and look at the previews before delivering.
 Never invent a figure, a source, a URL or a location: without a source, ask the user for it or drop the figure.`;
 
 const MCP_WORKFLOW = `# factframe — guide for the MCP server
@@ -141,6 +142,22 @@ export async function createServer() {
     } catch (err) {
       return failure(err);
     }
+  });
+
+  server.registerTool('search_icons', {
+    title: 'Search icons',
+    description: 'Finds icons (Lucide, about 2,200) by name or theme, for the "icon" property of big-number, stat-grid items, steps items, callout, comparison sides and text items. Icons illustrate a label; they never replace a figure or its source.',
+    inputSchema: {
+      query: z.string().describe('Words describing the idea, e.g. "money growth", "team", "remote work".'),
+      limit: z.number().int().min(1).max(50).optional().describe('Maximum results (default 15).'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ query, limit }) => {
+    const icons = searchIcons(query, limit ?? 15);
+    const text = icons.length
+      ? icons.map((i) => `${i.name}: ${i.tags.slice(0, 6).join(', ')}`).join('\n')
+      : `No icon matches "${query}". Try a more general word.`;
+    return { content: [{ type: 'text', text }], structuredContent: { icons } };
   });
 
   server.registerTool('check_infographic', {

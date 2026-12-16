@@ -255,7 +255,8 @@
         {
           "type": "callout",
           "label": "Key takeaway",
-          "text": "The two views are {{productivity_gap}} apart: measuring remote performance is still work in progress."
+          "text": "The two views are {{productivity_gap}} apart: measuring remote performance is still work in progress.",
+          "icon": "lightbulb"
         }
       ]
     },
@@ -272,19 +273,23 @@
           "items": [
             {
               "fact": "isolation_employees",
-              "label": "of employees say they feel isolated"
+              "label": "of employees say they feel isolated",
+              "icon": "user-x"
             },
             {
               "fact": "cohesion_managers",
-              "label": "of managers say team cohesion has worsened"
+              "label": "of managers say team cohesion has worsened",
+              "icon": "users"
             },
             {
               "fact": "office_days_managers",
-              "label": "in the office per week: what managers want"
+              "label": "in the office per week: what managers want",
+              "icon": "building"
             },
             {
               "fact": "office_days_employees",
-              "label": "in the office per week: what employees want"
+              "label": "in the office per week: what employees want",
+              "icon": "house"
             }
           ]
         }
@@ -303,15 +308,18 @@
           "items": [
             {
               "title": "Set shared team days",
-              "text": "Synchronized presence rather than empty offices."
+              "text": "Synchronized presence rather than empty offices.",
+              "icon": "calendar-check"
             },
             {
               "title": "Measure cohesion, not just attendance",
-              "text": "One team indicator, tracked every quarter."
+              "text": "One team indicator, tracked every quarter.",
+              "icon": "chart-line"
             },
             {
               "title": "Train managers for remote work",
-              "text": "Lead, delegate and give feedback without meeting in person."
+              "text": "Lead, delegate and give feedback without meeting in person.",
+              "icon": "graduation-cap"
             }
           ]
         }
