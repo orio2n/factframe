@@ -1,68 +1,97 @@
-# factframe
+<p align="center">
+  <img src="docs/logo.png" alt="factframe" width="300">
+</p>
 
-**Infographics where every figure can be checked.**
+<p align="center"><b>Open-source infographics for AI agents, where every figure can be checked.</b></p>
 
-factframe turns a JSON description (sources, figures, slides) into infographics ready to publish: LinkedIn carousel, square post, story, 16:9 slide or A4. Every figure shown is read from its Excel or CSV cell, or tied to the exact page of a publication. Before export, a linter checks the figures, the sources, text overflow and contrast.
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-1b64be"></a>
+  <a href="https://github.com/orio2n/factframe/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/orio2n/factframe/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Node.js 20.11+" src="https://img.shields.io/badge/node-%E2%89%A520.11-16181d">
+  <img alt="Made for agents" src="https://img.shields.io/badge/made%20for-Claude%20Code%20%C2%B7%20MCP-f2a600">
+</p>
 
-It is the still-image counterpart of HyperFrames: built so that an agent such as Claude writes the content, while the tool guarantees accuracy, consistent rendering and the right format.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#four-ways-to-use-it">Ways to use it</a> ·
+  <a href="#what-you-can-make">What you can make</a> ·
+  <a href="skills/factframe/reference.md">Spec reference</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-| | | |
-|---|---|---|
-| ![Cover](docs/example-cover.png) | ![Line chart](docs/example-line.png) | ![Comparison](docs/example-comparison.png) |
+![Slides made with factframe](docs/showcase.png)
 
-*Slides from the example carousel (`examples/hybrid-work-survey`). Fictional data.*
+factframe turns a JSON spec (sources, figures, slides) into infographics ready to publish: a LinkedIn carousel, a square post, a story, a 16:9 slide or an A4 page. Every figure shown is **read from its source**: an Excel or CSV cell, a Google Sheet, or the exact page of a publication. Before anything is exported, a linter checks the figures, the sources, text overflow and contrast. Every export comes with **source notes** that tie each figure to the cell or page it came from.
+
+It is the still-image counterpart of [HyperFrames](https://github.com/heygen-com/hyperframes): an agent writes the content; factframe guarantees that the numbers are right, the layout holds and the file has the right format.
 
 ## Why
 
-Models that "draw" an infographic often make up the numbers. Claude can already write an infographic in HTML, but nothing guarantees that its figures match the source. factframe splits the two jobs:
+Models that "draw" an infographic often make up the numbers, and an agent writing raw HTML has no way to prove its figures match the data. factframe splits the job:
 
 - **the agent** chooses the message, the structure and the blocks;
-- **factframe** reads the values at the source, formats them, lays them out, checks and exports. A figure without a source blocks the export.
+- **factframe** reads the values at the source, formats them, lays them out, checks everything in a real browser and exports. A figure without a source blocks the export.
 
-## Getting started
-
-```bash
-npm install
-node bin/factframe.js render examples/hybrid-work-survey/infographic.json
-```
-
-To start your own, copy a template, replace its example data and texts, then render:
+## Quick start
 
 ```bash
-node bin/factframe.js init my-carousel --template carousel
-node bin/factframe.js render my-carousel/infographic.json
+npx factframe init my-carousel --template carousel   # a 6-slide LinkedIn carousel with example data
+npx factframe preview my-carousel/infographic.json   # live preview: edit the spec, see the slides and the linter update
+npx factframe render my-carousel/infographic.json    # PNG per slide, PDF, HTML and source notes in my-carousel/out/
 ```
 
-The files land in `examples/hybrid-work-survey/out/`: one PNG per slide, a PDF (the format LinkedIn expects for a carousel), the HTML, and **source notes** listing every figure shown with its exact value and its cell.
+Requirements: Node.js 20.11+ and a Chromium browser (Chrome or Edge already installed works; otherwise `npx playwright install chromium`).
 
-Rendering uses Chromium: Playwright's own if installed, otherwise Chrome or Edge. Failing that: `npx playwright install chromium`.
+From a clone of this repository: `npm install`, then `node bin/factframe.js …` instead of `npx factframe …`.
 
-## Commands
+## Four ways to use it
+
+**1. Claude Code plugin** (skill and MCP server together)
 
 ```bash
-factframe init <folder>        # start from a template (--template carousel | post | report)
-factframe render <spec.json>   # check, then export (PNG, PDF, HTML, source notes)
-factframe lint <spec.json>     # check only; --json for agents, --static without a browser
-factframe blocks               # block catalogue and properties
-factframe typography           # typography presets and bundled fonts
-factframe templates            # templates available to init
-factframe formats              # export formats
-factframe mcp                  # start the MCP server (same as factframe-mcp)
+claude plugin marketplace add orio2n/factframe
+claude plugin install factframe@factframe
 ```
 
-`render` options: `--out <dir>`, `--format <name>` and `--typography <name>` to adapt the same spec, `--png` / `--pdf` / `--html` / `--svg` / `--pptx` to pick outputs, `--force` to export despite errors.
+In Claude Code itself: `/plugin marketplace add orio2n/factframe`, then `/plugin install factframe@factframe`. Then ask: *"Make a LinkedIn carousel from survey.xlsx"*.
 
-### Editable exports
-
-`--svg` writes one SVG per slide and `--pptx` one PowerPoint deck. Both are drawn from the page as the browser laid it out, so they match the PNG; the text stays text and every bar, dot, line and donut segment is a separate shape you can recolor or move.
+**2. Agent skill** for Claude Code, Codex, Cursor and other agents that read skills
 
 ```bash
-factframe render spec.json --pptx --svg
+npx skills add orio2n/factframe
 ```
 
-- **SVG** opens in Figma, Illustrator, Inkscape or a browser. Fonts are embedded for browsers; design tools use their own copy of the font.
-- **PowerPoint** also opens in Keynote and Google Slides. Lines break where they broke in the PNG (soft line breaks): delete them to let PowerPoint rewrap a paragraph. PowerPoint uses the fonts installed on the computer: install the typography's fonts (all free on Google Fonts) for an exact match; `factframe typography` lists them.
-- Figures in these files are no longer checked: edit the spec and render again rather than changing a number by hand.
+The skill teaches the agent the spec format, the design rules and how to fix each linter finding; the agent runs the CLI.
+
+**3. MCP server** for Claude Desktop and any MCP client
+
+```json
+{
+  "mcpServers": {
+    "factframe": {
+      "command": "npx",
+      "args": ["-y", "factframe@latest", "mcp"],
+      "env": { "FACTFRAME_OUT_DIR": "C:\\Users\\me\\Documents\\factframe" }
+    }
+  }
+}
+```
+
+Five tools: `get_guide`, `get_template`, `search_icons`, `check_infographic` and `render_infographic`. The check and render tools return an image of every slide, so the agent looks at its work before delivering it. A spec can carry its tables (`"data": [["mode", "share"], ["Hybrid", 54]]`), so clients without file access can send everything in one call. Exports land in `FACTFRAME_OUT_DIR/<title>/` (default `~/factframe/<title>/`), or next to the spec when it is given by path.
+
+**4. Command line**
+
+```bash
+factframe init <folder>          # start from a template (--template carousel | post | report)
+factframe preview <spec.json>    # live preview in the browser (--open to open it)
+factframe render <spec.json>     # check, then export (--png --pdf --html --svg --pptx)
+factframe lint <spec.json>       # check only (--json for agents, --static without a browser)
+factframe blocks | formats | typography | templates
+factframe icons <words>          # find icon names ("money growth", "team")
+factframe mcp                    # start the MCP server
+```
+
+`--format` and `--typography` adapt the same spec without editing it; `--force` exports despite errors (not recommended).
 
 ## The spec in brief
 
@@ -82,30 +111,36 @@ factframe render spec.json --pptx --svg
   "slides": [
     { "blocks": [
       { "type": "title", "kicker": "The finding", "title": "More than half of employees now work hybrid" },
-      { "type": "pictogram", "fact": "hybrid" },
-      { "type": "donut", "series": { "source": "modes", "labels": "A2:A4", "values": "B2:B4", "unit": "%" } }
+      { "type": "big-number", "fact": "hybrid", "icon": "users" },
+      { "type": "callout", "text": "Hybrid is {{gap}} ahead of fully on-site work." }
     ]}
   ]
 }
 ```
 
-- A figure comes from a **file** (`cell`: the value is read from the CSV or XLSX, local or online, a Google Sheet, or an Excel named range), from a **publication** (`value` + `locator`: page, table) or from a **calculation** (`formula`: the value is computed and the formula traced).
-- In texts, a figure is written `{{id}}`. A number typed by hand triggers a warning.
-- Each slide's footer automatically cites the sources of the figures it shows.
+- A figure comes from a **table** (`cell`), from a **publication** (`value` plus `locator`: page, table) or from a **calculation** (`formula`, traced in the notes).
+- In texts, a figure is written `{{id}}`; a number typed by hand triggers a warning.
+- Each slide's footer cites the sources of the figures it shows.
 
-The full format reference, the design rules and the linter fix table are in [the Claude skill](skills/factframe/reference.md).
+The full reference (blocks, typography, icons, design rules, linter fixes) is in [skills/factframe/reference.md](skills/factframe/reference.md).
 
-## Blocks
+## What you can make
 
-`title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `line-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources`
+| | |
+|---|---|
+| **Formats** | LinkedIn carousel / Instagram portrait (1080×1350), square post, story (1080×1920), 16:9 slide, printable A4 |
+| **Blocks** | `title` · `text` · `callout` · `big-number` · `stat-grid` · `pictogram` · `bar-chart` · `line-chart` · `donut` · `comparison` · `steps` · `timeline` · `quote` · `sources` |
+| **Typography** | 16 open-source font families in 11 presets: modern, corporate, editorial, newsroom, tech, startup, playful, luxury, impact, institutional, minimal |
+| **Icons** | About 2,200 [Lucide](https://lucide.dev) icons, found by theme with `factframe icons` |
+| **Templates** | `carousel` (LinkedIn, 6 slides), `post` (one key figure), `report` (A4, 2 pages) |
+| **Brand kits** | Colors (light, dark, chart series), typography or your own font files, footer logo |
+| **Exports** | PNG, PDF, HTML, **editable SVG and PowerPoint** (text stays text, shapes stay shapes), source notes in Markdown and JSON |
 
-## Icons
-
-About 2,200 icons from [Lucide](https://lucide.dev) (ISC license, bundled in `src/vendor/lucide`) illustrate labels: `"icon": "users"` on a big number, grid and step items, callouts, comparisons and list items. `factframe icons team growth` finds names; older Lucide names still work. Icons stay vector shapes in the SVG and PowerPoint exports.
+![The 11 typography presets](docs/typography-presets.png)
 
 ## Data sources
 
-| Source | In the spec | Location in the notes |
+| Source | In the spec | Location in the source notes |
 |---|---|---|
 | CSV or XLSX file | `"file": "data/survey.xlsx"`, `"cell": "Results!B2"` | `survey.xlsx › Results!B2` |
 | Excel named range | `"cell": "TotalRevenue"`, or `"values": "Revenue"` in a series | `book.xlsx › Data!B9 (TotalRevenue)` |
@@ -115,28 +150,6 @@ About 2,200 icons from [Lucide](https://lucide.dev) (ISC license, bundled in `sr
 | Publication or web page | `"value": 41.5`, `"locator": "p. 3, table 1"` | `p. 3, table 1` |
 | Calculation | `"formula": "a - b"` | `computed: a - b = 61 - 43` |
 
-## Typography
-
-factframe bundles 16 open-source font families (SIL Open Font License, via [Fontsource](https://fontsource.org)) and 11 presets that pair them for a kind of infographic. Fonts are embedded in the rendered page, so exports look the same on every machine, offline.
-
-![The 11 typography presets](docs/typography-presets.png)
-
-| Preset | Heading / body | For |
-|---|---|---|
-| `modern` (default) | Inter / Inter | any topic |
-| `corporate` | Manrope / Inter | consulting, finance, B2B |
-| `editorial` | Fraunces / Source Sans 3 | magazines, newsletters, studies |
-| `newsroom` | Playfair Display / Archivo | data journalism, press |
-| `tech` | Space Grotesk / Inter + JetBrains Mono | SaaS, AI, developers |
-| `startup` | Bricolage Grotesque / DM Sans | LinkedIn, marketing |
-| `playful` | Fredoka / Nunito | education, general public |
-| `luxury` | DM Serif Display / Manrope | premium brands, real estate |
-| `impact` | Oswald / Archivo | sports, events, shock figures |
-| `institutional` | Source Serif 4 / Source Sans 3 | public sector, health, annual reports |
-| `minimal` | Instrument Serif / Inter | design, culture, sustainability |
-
-Set `"typography": "<preset>"` in the spec or the brand kit, or adjust a preset with an object: `{ "preset": "editorial", "numbers": "Inter" }`. `node scripts/typography-specimens.js` renders the specimens above.
-
 ## What the linter checks
 
 | Check | Level |
@@ -145,93 +158,47 @@ Set `"typography": "<preset>"` in the spec or the brand kit, or adjust a preset 
 | Typed value different from the cell or the calculation | error |
 | Donut parts not adding up to 100%, mixed units in a chart | error |
 | Text overflowing the slide, insufficient contrast (WCAG) | error |
-| Unknown typography preset or font | error |
+| Unknown block, property, icon, typography or font | error |
 | Figure hard-coded in a text, figure without a location in its source | warning |
-| Rounding that does not add up, text too small for mobile, slide too dense | warning |
+| Rounding that does not add up, text too small for a phone, slide too dense | warning |
 | Chart labels drawn over each other, value axis not starting at zero | warning |
 | Example data from a template still in the spec | warning |
 
-## Formats
+## How it works
 
-| Name | Size | Use |
-|---|---|---|
-| `linkedin-portrait` | 1080×1350 | LinkedIn carousel, Instagram portrait |
-| `square` | 1080×1080 | square post |
-| `story` | 1080×1920 | story, reel |
-| `slide-16x9` | 1920×1080 | presentation |
-| `a4-portrait` | A4 | print (PNG ≈ 290 dpi, vector PDF) |
-
-## Using it with Claude: the MCP server
-
-The local MCP server (stdio) exposes five tools:
-
-| Tool | Role |
-|---|---|
-| `get_guide` | Spec format, design rules, block catalogue, typography presets, formats. Claude reads it before its first spec. |
-| `search_icons` | Finds icon names for an idea ("money growth", "team"). |
-| `get_template` | A complete starting spec (carousel, post, report) with its example data embedded, ready to adapt. |
-| `check_infographic` | Checks a spec without writing anything. On request, returns an image of each slide. |
-| `render_infographic` | Checks, then exports (PNG, PDF, HTML, source notes; on request editable SVG and PowerPoint). Returns the file paths and a preview of each slide, so Claude looks at its work before delivering it. |
-
-The spec is passed either by path (`spec_path`) or directly as JSON (`spec`). In the latter case a source can carry its table (`"data": [["mode", "share"], ["Hybrid", 54]]`), so a client without file access, such as Claude Desktop, can send everything at once. Both check and render accept `format` and `typography` to try variants. The browser stays open between calls: after the first one, a check takes under a second.
-
-Install the dependencies first (`npm install` in the repository folder), then:
-
-**Claude Code**
-
-```bash
-claude mcp add factframe -- node /path/to/factframe/bin/factframe-mcp.js
+```
+spec.json ──► compile ──► one HTML page ──► Chromium ──► checks ──► exports
+ sources       read every figure at          (Playwright)   overflow    PNG · PDF · HTML
+ facts         its source, render blocks,                   contrast    SVG · PowerPoint
+ slides        static checks                                density     source notes
 ```
 
-Or install the repository as a Claude Code plugin: `.claude-plugin/plugin.json` declares both the `factframe` skill and the MCP server.
-
-**Claude Desktop** (`claude_desktop_config.json`)
-
-```json
-{
-  "mcpServers": {
-    "factframe": {
-      "command": "node",
-      "args": ["C:\\path\\to\\factframe\\bin\\factframe-mcp.js"],
-      "env": { "FACTFRAME_OUT_DIR": "C:\\Users\\me\\Documents\\factframe" }
-    }
-  }
-}
-```
-
-A spec passed as JSON is exported to `FACTFRAME_OUT_DIR/<title>/` (default `~/factframe/<title>/`); a spec passed by path, to `out/` next to it. `out_dir` lets you choose.
-
-The server acts with the user's rights: it reads the files the spec cites, downloads the online tables it cites, and writes to the output folder. It is meant to run locally, not to be exposed on a network.
-
-Without MCP, the `skills/factframe` skill does the same job through the CLI.
-
-## Brand kit
-
-`"brand": "my-brand.json"` replaces all or part of [brands/default.json](brands/default.json): colors (light, dark, chart series), typography (a preset, or the brand's own font files under `fontFiles`) and a footer logo. The linter checks contrast again.
+The SVG and PowerPoint exports are drawn from the page as the browser laid it out, so they match the PNG: the text stays text (with the same line breaks) and every bar, dot, line, icon and donut segment is a separate shape. PowerPoint uses the fonts installed on the computer; install the typography's fonts (all free on Google Fonts) for an exact match. Figures in these files are no longer checked: change the spec and render again.
 
 ## Roadmap
 
-- [x] Local MCP server (stdio)
-- [x] Bundled fonts and typography presets
-- [x] Line charts
-- [x] `init` command and templates (carousel, post, report)
-- [ ] Hosted MCP server (HTTP, authentication, files served for download) to use it from Claude or ChatGPT without installing anything
-- [x] Icon library (Lucide)
-- [ ] Maps, before/after and top-10 blocks
-- [x] Editable export: SVG and PowerPoint
+- [x] Spec, blocks, linter, PNG and PDF exports, source notes
+- [x] MCP server, Claude skill and Claude Code plugin
+- [x] Bundled fonts, typography presets and Lucide icons
+- [x] Line charts, templates and `init`
+- [x] Editable SVG and PowerPoint exports
+- [x] Excel named ranges, online tables and Google Sheets
+- [x] Live preview
+- [ ] Hosted MCP server, to use factframe from claude.ai or ChatGPT without installing anything
+- [ ] Maps, rankings and table blocks
 - [ ] Figma plugin
-- [x] Excel named ranges, online tables and Google Sheets sources
 - [ ] Bridge to HyperFrames to animate an infographic
 
-## Development
+## Contributing
+
+Contributions are welcome: blocks, typography presets, templates, checks, docs. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and [AGENTS.md](AGENTS.md) if you work with a coding agent. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems as described in [SECURITY.md](SECURITY.md).
 
 ```bash
-npm test                                 # unit tests + browser rendering tests
-node scripts/typography-specimens.js     # re-render docs/typography/
+npm test                          # unit, rendering, export and MCP tests
+node scripts/showcase.js          # docs/showcase.png and docs/logo.png
+node scripts/typography-specimens.js
 ```
 
-`FACTFRAME_SKIP_BROWSER=1` skips the tests that launch Chromium; `FACTFRAME_CHROME=<path>` forces an executable.
+## License
 
-## License of bundled fonts
-
-The fonts come from npm packages published by Fontsource and are distributed under the SIL Open Font License 1.1. Each package in `node_modules/@fontsource*` carries its license file.
+factframe is released under the [Apache License 2.0](LICENSE). Bundled fonts are under the SIL Open Font License 1.1 and the Lucide icons under the ISC license; see [CREDITS.md](CREDITS.md).

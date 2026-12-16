@@ -15,18 +15,19 @@ The golden rule: **no figure appears without a source.** If a figure has no sour
 
 If the `factframe` MCP tools are available (`get_guide`, `get_template`, `search_icons`, `check_infographic`, `render_infographic`), use them: they return a preview of each slide directly. Otherwise, use the CLI.
 
-The CLI sits two folders above this skill: `<root>/bin/factframe.js`, where `<root>` is the folder that contains `skills/`.
+Run the CLI with `npx factframe` (Node.js 20.11 or later). In a clone of the repository, use `node <root>/bin/factframe.js` instead, where `<root>` is the folder that contains `skills/`, after `npm install` in `<root>`.
 
 ```bash
-node <root>/bin/factframe.js init my-carousel --template carousel   # start from a template (carousel, post, report)
-node <root>/bin/factframe.js blocks            # block catalogue and properties
-node <root>/bin/factframe.js typography        # typography presets and bundled fonts
-node <root>/bin/factframe.js icons team growth # find icon names
-node <root>/bin/factframe.js lint spec.json     # check (add --json for structured output)
-node <root>/bin/factframe.js render spec.json   # check, then export into out/
+npx factframe init my-carousel --template carousel   # start from a template (carousel, post, report)
+npx factframe preview my-carousel/infographic.json   # live preview for the user, refreshed on every save
+npx factframe blocks                                 # block catalogue and properties
+npx factframe typography                             # typography presets and bundled fonts
+npx factframe icons team growth                      # find icon names
+npx factframe lint spec.json                         # check (add --json for structured output)
+npx factframe render spec.json                       # check, then export into out/ (add --pptx --svg for editable files)
 ```
 
-If `<root>/node_modules` does not exist, run `npm install` in `<root>` first. Rendering uses Chromium: Playwright's own, or Chrome/Edge installed on the machine. If none is found, run `npx playwright install chromium`.
+Rendering uses Chromium: Playwright's own, or Chrome or Edge installed on the machine. If none is found, run `npx playwright install chromium`.
 
 ## Method
 

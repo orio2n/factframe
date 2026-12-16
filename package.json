@@ -2,6 +2,16 @@
   "name": "factframe",
   "version": "0.1.0",
   "description": "Sourced infographics for AI agents: every figure is tied to its source, checked by a linter, then exported to PNG and PDF.",
+  "license": "Apache-2.0",
+  "author": "The factframe Authors",
+  "homepage": "https://github.com/orio2n/factframe#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orio2n/factframe.git"
+  },
+  "bugs": {
+    "url": "https://github.com/orio2n/factframe/issues"
+  },
   "type": "module",
   "bin": {
     "factframe": "bin/factframe.js",
@@ -16,16 +26,20 @@
     "brands",
     "skills",
     "templates",
-    ".claude-plugin"
+    ".claude-plugin",
+    "CHANGELOG.md",
+    "CREDITS.md"
   ],
   "scripts": {
     "test": "node --test",
     "example": "node bin/factframe.js render examples/hybrid-work-survey/infographic.json",
     "mcp": "node bin/factframe-mcp.js",
-    "specimens": "node scripts/typography-specimens.js"
+    "specimens": "node scripts/typography-specimens.js",
+    "showcase": "node scripts/showcase.js",
+    "prepublishOnly": "npm test"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.11"
   },
   "keywords": [
     "infographic",
@@ -37,7 +51,13 @@
     "linkedin",
     "carousel",
     "dataviz",
-    "typography"
+    "typography",
+    "infographics",
+    "agents",
+    "claude-code",
+    "pptx",
+    "svg",
+    "fact-checking"
   ],
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

@@ -1,20 +1,29 @@
 {
   "name": "factframe",
   "version": "0.1.0",
-  "description": "Sourced infographics and carousels: every figure is tied to its source, checked by a linter, then exported to PNG and PDF.",
+  "description": "Sourced infographics and carousels for agents: every figure is tied to its source, checked by a linter, then exported to PNG, PDF, SVG and PowerPoint.",
+  "author": {
+    "name": "The factframe Authors"
+  },
+  "homepage": "https://github.com/orio2n/factframe",
+  "repository": "https://github.com/orio2n/factframe",
+  "license": "Apache-2.0",
   "keywords": [
     "infographic",
     "carousel",
     "linkedin",
     "dataviz",
     "sources",
-    "typography"
+    "fact-checking",
+    "pptx"
   ],
   "mcpServers": {
     "factframe": {
-      "command": "node",
+      "command": "npx",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/bin/factframe-mcp.js"
+        "-y",
+        "factframe@latest",
+        "mcp"
       ]
     }
   }

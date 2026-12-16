@@ -1,0 +1,27 @@
+{
+  "name": "factframe",
+  "owner": {
+    "name": "The factframe Authors"
+  },
+  "metadata": {
+    "description": "factframe: sourced, checked infographics for AI agents."
+  },
+  "plugins": [
+    {
+      "name": "factframe",
+      "source": "./",
+      "description": "Sourced infographics and carousels for agents: every figure is tied to its source, checked by a linter, then exported to PNG, PDF, SVG and PowerPoint.",
+      "version": "0.1.0",
+      "category": "design",
+      "keywords": [
+        "infographic",
+        "carousel",
+        "linkedin",
+        "dataviz",
+        "sources",
+        "fact-checking",
+        "pptx"
+      ]
+    }
+  ]
+}

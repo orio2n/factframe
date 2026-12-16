@@ -1,0 +1,28 @@
+name: Bug report
+description: Something renders wrong, a check is wrong, or a command fails.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got. A screenshot of the slide helps.
+    validations:
+      required: true
+  - type: textarea
+    id: spec
+    attributes:
+      label: Spec
+      description: The spec that shows the problem, reduced as much as you can. Use "data" in the sources instead of files, and fictional figures.
+      render: json
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      placeholder: factframe render spec.json --pptx
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: factframe version, Node.js version, operating system, and the app that opened the file if it is an export problem.
+      placeholder: factframe 0.1.0, Node 22, Windows 11, PowerPoint 365

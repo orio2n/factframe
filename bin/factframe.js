@@ -13,6 +13,7 @@ const HELP = `factframe — sourced infographics, checked, exported to PNG and P
 
 Usage
   factframe init <folder> [options]        Start a new infographic from a template
+  factframe preview <spec.json> [--open]   Live preview in the browser, refreshed on every save
   factframe render <spec.json> [options]   Check, then export (PNG + PDF + HTML + source notes)
   factframe lint <spec.json> [options]     Check only (figures, sources, overflow, contrast)
   factframe blocks [--json]                Block catalogue and properties
@@ -32,6 +33,8 @@ Options
   --png / --pdf / --html   Export only these outputs (default: these three)
   --svg                One editable SVG per slide (text stays text)
   --pptx               An editable PowerPoint deck (native shapes and text boxes)
+  --port <n>           preview: port to serve on (default 4321)
+  --open               preview: open the preview in the default browser
   --force              render: export despite linter errors (not recommended);
                        init: overwrite existing files
   --static             lint without a browser: figures and sources only
@@ -47,6 +50,8 @@ async function main() {
       typography: { type: 'string' },
       name: { type: 'string' },
       template: { type: 'string' },
+      port: { type: 'string' },
+      open: { type: 'boolean' },
       title: { type: 'string' },
       png: { type: 'boolean' },
       pdf: { type: 'boolean' },
@@ -105,6 +110,22 @@ async function main() {
       `  2. factframe lint ${spec}`,
       `  3. factframe render ${spec}`,
     ].join('\n'));
+  }
+
+  if (command === 'preview') {
+    if (!specPath) {
+      process.exitCode = 2;
+      return print('Give the spec file: factframe preview <spec.json>');
+    }
+    const { startPreview } = await import('../src/preview.js');
+    const preview = await startPreview(specPath, {
+      port: values.port ? Number(values.port) : undefined, open: values.open, format: values.format, typography: values.typography,
+    });
+    print(`factframe preview: ${preview.url}\nWatching ${path.dirname(path.resolve(specPath))} for changes. Press Ctrl+C to stop.`);
+    const stop = () => preview.close().then(() => process.exit(0));
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+    return undefined;
   }
 
   if (command === 'mcp') {

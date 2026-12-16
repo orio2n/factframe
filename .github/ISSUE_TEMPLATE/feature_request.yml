@@ -1,0 +1,16 @@
+name: Idea
+description: A block, a format, a check or anything that would make better infographics.
+labels: [idea]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to make
+      description: The infographic, the audience and what is missing today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How it could look in a spec. A sketch or a reference image is welcome.
